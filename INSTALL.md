@@ -56,9 +56,15 @@ If the user skips all of it, run `python LORE/lore.py me --skip` so no later ses
 If anything fails, show the user the failing test names and stop.
 
 ## 6. Session hooks (with approval)
+First ask one question: "Do you also want lore in sessions you open in your project folders? If so, which folder holds your projects?" If they name one (for example `~/projects`), allow it, subfolders included; if not, skip this line and lore stays active in the vault only:
+
+    python LORE/lore.py scope add "<their projects folder>"
+
+Never guess the folder and never allow a whole drive or the home folder. Then:
+
     python LORE/lore.py wire
 
-Show the user which files would change and what each hook does: it reminds the agent once to record a session outcome, and logs that a session happened without any content. Only after a clear "yes":
+Show the user which files would change and what each hook does: at the end of a session it reminds the agent once to record the outcome and logs that a session happened, without any content; at the start of a Claude Code or Codex session in an allowed project folder it prints a short brief about lore (nothing in other folders). Only after a clear "yes":
 
     python LORE/lore.py wire --apply
 

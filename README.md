@@ -113,6 +113,16 @@ After setup there is nothing to run. Keep the vault open in Obsidian, open the s
 
 Long session and no outcome yet? The hook reminds the agent once, right before it stops. Notes the agent writes show up in Obsidian at once.
 
+### Working in your project folders
+
+By default lore is active only in sessions opened in the vault. To use it from a project folder too, allow that folder (subfolders included) and install the hooks once:
+
+    python lore.py scope add ~/projects
+    python lore.py wire            # shows the change: a SessionStart hook for Claude Code and Codex
+    python lore.py wire --apply
+
+From then on, a Claude Code or Codex session opened anywhere under that folder starts with a short brief (about 250 tokens): where the memory is, to read `me.md`, to search the project's notes, and to record the outcome at the end. The reminder and the automatic summary work there as in the vault, and the session note is tagged with the folder's name. Folders you did not allow stay untouched: no brief, no log line. `lore.py scope list` shows the allowed folders, `scope remove` takes one back. Antigravity has no session-start hook, so there the vault is still the place to open.
+
 ### Knowledge: what we know
 
 Session notes tell what happened; a project's main note tells what we know. Its `## Knowledge` section grows one line at a time, each line linked to the session it came from:
@@ -202,7 +212,7 @@ Then open the vault folder in Obsidian, and install the session hooks. Look firs
 | `welcome [--remove]` | Find Obsidian's untouched `Welcome.md`; `--remove` moves it to `.trash` (only after a yes). |
 | `seed` | Create whatever is missing and refresh the vault's rules and skills; never touches notes. |
 | `update [--no-pull]` | Pull the new code, then do what `seed` does and report whether the hooks need a change. |
-| `scope list\|add\|remove` | Folders where the hooks may act. |
+| `scope list\|add\|remove` | Folders where the hooks may act, and where sessions get the lore brief at their start. |
 | `wire [--apply] [--only client]` | Install the hooks; a dry run unless `--apply`. |
 
 The session id comes from an environment variable in Claude Code, from the reminder in Codex, and from the `conversationId` in Antigravity.

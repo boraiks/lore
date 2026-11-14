@@ -23,7 +23,9 @@ _OURS = re.compile(r'lore\.py"?\s+hook\s')
 TARGETS = {"claude": Path(".claude") / "settings.json", "codex": Path(".codex") / "hooks.json",
            "antigravity": Path(".gemini") / "config" / "hooks.json"}
 # event -> timeout in seconds; Codex caps SessionEnd at 3. Antigravity has no SessionEnd.
-EVENTS = {"claude": {"Stop": 10, "SessionEnd": 10}, "codex": {"Stop": 10, "SessionEnd": 3},
+# SessionStart is the bridge: in an allowed project folder it tells the agent about lore.
+EVENTS = {"claude": {"Stop": 10, "SessionEnd": 10, "SessionStart": 5},
+          "codex": {"Stop": 10, "SessionEnd": 3, "SessionStart": 5},
           "antigravity": {"Stop": 10}}
 # Antigravity's file holds named hook sets; lore owns exactly this one.
 AG_SET = "lore"

@@ -19,7 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import config, frontmatter, logbook, outcome, sessionlog, sessions, transcript, vault
+from . import (config, frontmatter, guides, logbook, outcome, sessionlog, sessions, transcript,
+               vault)
 from .transcript import REMINDER_TAG
 
 CLIENTS = ("claude", "codex", "antigravity")
@@ -146,6 +147,13 @@ def run(client: str, stdin, log_path: Path | None = None, notes_dir: Path | None
             return 0  # outside the lore repo, vault and allowed_roots: no trace, not even a log line
         if notes_dir is None and not vault.NOTES_DIR.is_dir():
             return 0  # no vault set up yet (`lore.py home`): nothing to remind about or log into
+        if hin.event == "SessionStart":
+            # The bridge: an allowed project folder outside the vault has no rules file, so
+            # the agent is told about lore here. Nothing is logged at this point.
+            home = [str(vault.REPO), str(vault.VAULT), str(notes_dir or vault.NOTES_DIR)]
+            if not config._inside(hin.cwd, home) and not config.in_private_dir(hin.cwd, cfg):
+                print(guides.bridge(client, notes_dir or vault.NOTES_DIR))
+            return 0
         event, session, path = hin.event, hin.session, hin.transcript
         if not _SESSION_ID.match(session):
             log("bad-session", event=event)

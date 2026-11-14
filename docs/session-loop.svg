@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>lore: what happens in one session</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8b949e"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="958" height="398" rx="18" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+  <text x="480" y="40" text-anchor="middle" font-size="18" font-weight="600" fill="#ffffff">One session, start to finish</text>
+
+  <!-- 1 start -->
+  <rect x="30" y="70" width="164" height="190" rx="12" fill="#161b22" stroke="#4c9aff" stroke-width="2"/>
+  <rect x="30" y="70" width="164" height="7" rx="3" fill="#4c9aff"/>
+  <text x="46" y="104" font-size="13" fill="#4c9aff">1 · START</text>
+  <text x="46" y="130" font-size="16" font-weight="600" fill="#ffffff">Who are you?</text>
+  <text x="46" y="158" font-size="13" fill="#c9d1d9">reads me.md:</text>
+  <text x="46" y="176" font-size="13" fill="#c9d1d9">your work, how you</text>
+  <text x="46" y="194" font-size="13" fill="#c9d1d9">like answers</text>
+  <text x="46" y="234" font-size="12" fill="#8b949e" font-family="ui-monospace, Consolas, monospace">lore.py me</text>
+
+  <!-- 2 work -->
+  <rect x="214" y="70" width="164" height="190" rx="12" fill="#161b22" stroke="#36b37e" stroke-width="2"/>
+  <rect x="214" y="70" width="164" height="7" rx="3" fill="#36b37e"/>
+  <text x="230" y="104" font-size="13" fill="#36b37e">2 · WORK</text>
+  <text x="230" y="130" font-size="16" font-weight="600" fill="#ffffff">Search, not load</text>
+  <text x="230" y="158" font-size="13" fill="#c9d1d9">finds the project's</text>
+  <text x="230" y="176" font-size="13" fill="#c9d1d9">notes, opens only</text>
+  <text x="230" y="194" font-size="13" fill="#c9d1d9">what matters</text>
+  <text x="230" y="234" font-size="12" fill="#8b949e" font-family="ui-monospace, Consolas, monospace">recall · jot</text>
+
+  <!-- 3 end -->
+  <rect x="398" y="70" width="164" height="190" rx="12" fill="#161b22" stroke="#e8a33d" stroke-width="2"/>
+  <rect x="398" y="70" width="164" height="7" rx="3" fill="#e8a33d"/>
+  <text x="414" y="104" font-size="13" fill="#e8a33d">3 · END</text>
+  <text x="414" y="130" font-size="16" font-weight="600" fill="#ffffff">One reminder</text>
+  <text x="414" y="158" font-size="13" fill="#c9d1d9">the hook asks once</text>
+  <text x="414" y="176" font-size="13" fill="#c9d1d9">for a record; it</text>
+  <text x="414" y="194" font-size="13" fill="#c9d1d9">writes nothing itself</text>
+  <text x="414" y="234" font-size="12" fill="#8b949e" font-family="ui-monospace, Consolas, monospace">hook</text>
+
+  <!-- 4 summary -->
+  <rect x="582" y="70" width="164" height="190" rx="12" fill="#161b22" stroke="#b37feb" stroke-width="2"/>
+  <rect x="582" y="70" width="164" height="7" rx="3" fill="#b37feb"/>
+  <text x="598" y="104" font-size="13" fill="#b37feb">4 · RECORD</text>
+  <text x="598" y="130" font-size="16" font-weight="600" fill="#ffffff">What happened</text>
+  <text x="598" y="158" font-size="13" fill="#c9d1d9">a small background</text>
+  <text x="598" y="176" font-size="13" fill="#c9d1d9">agent writes 3-8</text>
+  <text x="598" y="194" font-size="13" fill="#c9d1d9">lines plus details</text>
+  <text x="598" y="234" font-size="12" fill="#8b949e" font-family="ui-monospace, Consolas, monospace">digest · seal</text>
+
+  <!-- 5 knowledge -->
+  <rect x="766" y="70" width="164" height="190" rx="12" fill="#161b22" stroke="#e5607a" stroke-width="2"/>
+  <rect x="766" y="70" width="164" height="7" rx="3" fill="#e5607a"/>
+  <text x="782" y="104" font-size="13" fill="#e5607a">5 · LEARN</text>
+  <text x="782" y="130" font-size="16" font-weight="600" fill="#ffffff">What we know</text>
+  <text x="782" y="158" font-size="13" fill="#c9d1d9">lasting facts go to</text>
+  <text x="782" y="176" font-size="13" fill="#c9d1d9">the project's note,</text>
+  <text x="782" y="194" font-size="13" fill="#c9d1d9">each with its source</text>
+  <text x="782" y="234" font-size="12" fill="#8b949e" font-family="ui-monospace, Consolas, monospace">know</text>
+
+  <line x1="196" y1="165" x2="210" y2="165" stroke="#8b949e" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="380" y1="165" x2="394" y2="165" stroke="#8b949e" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="564" y1="165" x2="578" y2="165" stroke="#8b949e" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="748" y1="165" x2="762" y2="165" stroke="#8b949e" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- loop back -->
+  <path d="M848 262 L848 320 L112 320 L112 266" fill="none" stroke="#8b949e" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a)"/>
+  <rect x="300" y="302" width="360" height="36" rx="18" fill="#0d1117" stroke="#30363d"/>
+  <text x="480" y="325" text-anchor="middle" font-size="14" fill="#c9d1d9">the next session, in any client, starts from here</text>
+  <text x="480" y="372" text-anchor="middle" font-size="13" fill="#8b949e">You only talk. Steps 3-5 happen on their own; say "save" to do them early, "don't save this" to skip them.</text>
+</svg>

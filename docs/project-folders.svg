@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>lore: sessions in project folders</title>
+  <defs>
+    <marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8b949e"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="958" height="328" rx="18" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+  <text x="480" y="40" text-anchor="middle" font-size="18" font-weight="600" fill="#ffffff">Where a session knows about lore</text>
+
+  <rect x="40" y="70" width="270" height="170" rx="12" fill="#161b22" stroke="#36b37e" stroke-width="2"/>
+  <text x="58" y="102" font-size="17" font-weight="700" fill="#ffffff" font-family="ui-monospace, Consolas, monospace">lore-vault/</text>
+  <text x="58" y="124" font-size="13" fill="#36b37e">always</text>
+  <text x="58" y="154" font-size="13" fill="#c9d1d9">the full rules file is loaded;</text>
+  <text x="58" y="174" font-size="13" fill="#c9d1d9">every client works here,</text>
+  <text x="58" y="194" font-size="13" fill="#c9d1d9">Antigravity included</text>
+
+  <rect x="345" y="70" width="270" height="170" rx="12" fill="#161b22" stroke="#4c9aff" stroke-width="2"/>
+  <text x="363" y="102" font-size="17" font-weight="700" fill="#ffffff" font-family="ui-monospace, Consolas, monospace">~/projects/my-app/</text>
+  <text x="363" y="124" font-size="13" fill="#4c9aff">after "scope add ~/projects"</text>
+  <text x="363" y="154" font-size="13" fill="#c9d1d9">a short brief at session start:</text>
+  <text x="363" y="174" font-size="13" fill="#c9d1d9">read me.md, search the project,</text>
+  <text x="363" y="194" font-size="13" fill="#c9d1d9">record the outcome at the end</text>
+  <text x="363" y="222" font-size="12" fill="#8b949e">Claude Code and Codex</text>
+
+  <rect x="650" y="70" width="270" height="170" rx="12" fill="#161b22" stroke="#30363d" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="668" y="102" font-size="17" font-weight="700" fill="#8b949e" font-family="ui-monospace, Consolas, monospace">anywhere else</text>
+  <text x="668" y="124" font-size="13" fill="#8b949e">never</text>
+  <text x="668" y="154" font-size="13" fill="#8b949e">no brief, no reminder,</text>
+  <text x="668" y="174" font-size="13" fill="#8b949e">no log line: lore leaves</text>
+  <text x="668" y="194" font-size="13" fill="#8b949e">no trace there</text>
+
+  <line x1="480" y1="244" x2="230" y2="286" stroke="#8b949e" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#c)"/>
+  <line x1="175" y1="244" x2="175" y2="280" stroke="#8b949e" stroke-width="2" marker-end="url(#c)"/>
+  <rect x="60" y="284" width="340" height="30" rx="15" fill="#161b22" stroke="#30363d"/>
+  <text x="230" y="304" text-anchor="middle" font-size="13" fill="#c9d1d9">notes and records always land in the vault</text>
+  <text x="690" y="304" text-anchor="middle" font-size="13" fill="#8b949e">You choose the folders; nothing is allowed by default.</text>
+</svg>

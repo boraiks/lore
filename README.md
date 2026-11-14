@@ -12,7 +12,7 @@
 ![Network: none](https://img.shields.io/badge/network-none-brightgreen)
 ![Clients](https://img.shields.io/badge/clients-Claude%20Code%20%7C%20Codex%20%7C%20Antigravity-8A2BE2)
 
-[Quick start](#quick-start) · [Two folders](#two-folders) · [Day to day](#day-to-day) · [Updating](#updating) · [Commands](#commands) · [FAQ](#faq)
+[Quick start](#quick-start) · [How a session goes](#how-a-session-goes) · [Two folders](#two-folders) · [Day to day](#day-to-day) · [Project folders](#working-in-your-project-folders) · [Commands](#commands) · [FAQ](#faq)
 
 <img src="docs/two-folders.svg" alt="Two folders: lore holds the code and updates from GitHub; lore-vault holds your notes and is opened in Obsidian. Claude Code, Codex and Antigravity work in the vault and run lore.py." width="860">
 
@@ -52,6 +52,20 @@ The agent does the rest:
 | Test | The tests run, and a test note is saved and read back. |
 
 Prefer to do it by hand? See [Manual setup](#manual-setup).
+
+## How a session goes
+
+<div align="center">
+<img src="docs/session-loop.svg" alt="One session: at the start the agent reads me.md; while working it searches the notes; at the end the hook reminds once; a small background agent writes the record; lasting facts go to the project's note. The next session, in any client, starts from there." width="860">
+</div>
+
+You only talk. The agent reads who you are, searches instead of loading everything, and when real work is done a short record and the lasting facts are written for you. Three things you can say at any time:
+
+| Say | What it does |
+|---|---|
+| "Save" | writes the record now instead of at the end |
+| "Don't save this" | marks the session private: no record, no summary, no log |
+| "Do you remember ...?" | searches the notes and opens only what matches |
 
 ## Two folders
 
@@ -115,6 +129,10 @@ Long session and no outcome yet? The hook reminds the agent once, right before i
 
 ### Working in your project folders
 
+<div align="center">
+<img src="docs/project-folders.svg" alt="In the vault lore is always active. In a project folder you allowed with scope add, Claude Code and Codex sessions get a short brief at their start. Anywhere else lore leaves no trace. Notes and records always land in the vault." width="860">
+</div>
+
 By default lore is active only in sessions opened in the vault. To use it from a project folder too, allow that folder (subfolders included) and install the hooks once:
 
     python lore.py scope add ~/projects
@@ -124,6 +142,10 @@ By default lore is active only in sessions opened in the vault. To use it from a
 From then on, a Claude Code or Codex session opened anywhere under that folder starts with a short brief (about 250 tokens): where the memory is, to read `me.md`, to search the project's notes, and to record the outcome at the end. The reminder and the automatic summary work there as in the vault, and the session note is tagged with the folder's name. Folders you did not allow stay untouched: no brief, no log line. `lore.py scope list` shows the allowed folders, `scope remove` takes one back. Antigravity has no session-start hook, so there the vault is still the place to open.
 
 ### Knowledge: what we know
+
+<div align="center">
+<img src="docs/where-things-live.svg" alt="me.md holds who you are. An area note lists the notes in its area. A project's main note holds what we know, in a Knowledge section fed by session notes. Session notes hold what happened. inbox holds notes without a home yet." width="860">
+</div>
 
 Session notes tell what happened; a project's main note tells what we know. Its `## Knowledge` section grows one line at a time, each line linked to the session it came from:
 
@@ -222,9 +244,11 @@ The session id comes from an environment variable in Claude Code, from the remin
 
 <br>
 
-A hook never writes into your notes. It does two things:
+A hook never writes into your notes. It does three things:
 - **Remind:** on `Stop`, once per session, when there is no outcome yet and the session is past a size threshold (no reminders for small talk). Claude Code and Codex continue on `decision: block`, Antigravity on `decision: continue`.
 - **Log:** it appends to `.lore/logs/sessions.jsonl` that a session happened: date, client, session id, message count. No content, no paths. The transcript is read only to count messages.
+
+- **Brief:** on `SessionStart` (Claude Code and Codex), only in a project folder you allowed with `scope add`, it prints about 250 tokens telling the agent where the memory is and how to use it. In the vault the rules file does that; anywhere else nothing is printed.
 
 It always stays quiet and exits 0; problems go to `.lore/logs/lore.log`.
 
@@ -290,6 +314,12 @@ Session notes also carry `session` and `summarizer: agent`, plus `private: true`
 </details>
 
 ## FAQ
+
+<details>
+<summary><b>How many tokens does it cost?</b></summary>
+
+Every session in the vault loads the rules file (about 1,500 tokens; a test keeps it under 7,000 characters) and your `me.md` (usually a few hundred). A session in an allowed project folder gets a brief of about 250 tokens instead. Everything else is paid only when used: a search returns five short results, and the step-by-step guides for summarizing or organizing are printed by the command that needs them. The session record is written by a small background agent where the client has one, not by your main model.
+</details>
 
 <details>
 <summary><b>Does any of my data leave my computer?</b></summary>

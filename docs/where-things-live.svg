@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>lore: where things live in the vault</title>
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8b949e"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="958" height="428" rx="18" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+  <text x="480" y="40" text-anchor="middle" font-size="18" font-weight="600" fill="#ffffff">Where things live</text>
+
+  <!-- me -->
+  <rect x="40" y="66" width="270" height="150" rx="12" fill="#161b22" stroke="#4c9aff" stroke-width="2"/>
+  <text x="58" y="96" font-size="17" font-weight="700" fill="#ffffff" font-family="ui-monospace, Consolas, monospace">me.md</text>
+  <text x="58" y="118" font-size="13" fill="#4c9aff">about you · read at every start</text>
+  <text x="58" y="146" font-size="13" fill="#c9d1d9">• what you work on</text>
+  <text x="58" y="166" font-size="13" fill="#c9d1d9">• how you like answers</text>
+  <text x="58" y="186" font-size="13" fill="#c9d1d9">• "from now on ..." preferences</text>
+
+  <!-- area note -->
+  <rect x="40" y="240" width="270" height="150" rx="12" fill="#161b22" stroke="#36b37e" stroke-width="2"/>
+  <text x="58" y="270" font-size="17" font-weight="700" fill="#ffffff" font-family="ui-monospace, Consolas, monospace">work/work.md</text>
+  <text x="58" y="292" font-size="13" fill="#36b37e">area note · the table of contents</text>
+  <text x="58" y="320" font-size="13" fill="#c9d1d9">• lists every note in the area,</text>
+  <text x="58" y="340" font-size="13" fill="#c9d1d9">  newest first</text>
+  <text x="58" y="360" font-size="13" fill="#c9d1d9">• kept up to date by lore</text>
+
+  <!-- project note -->
+  <rect x="350" y="120" width="270" height="210" rx="12" fill="#161b22" stroke="#e5607a" stroke-width="3"/>
+  <text x="368" y="152" font-size="17" font-weight="700" fill="#ffffff" font-family="ui-monospace, Consolas, monospace">work/my-project.md</text>
+  <text x="368" y="174" font-size="13" fill="#e5607a">main note · what we know</text>
+  <text x="368" y="204" font-size="13" fill="#c9d1d9">what the project is, where it lives</text>
+  <text x="368" y="232" font-size="13" font-weight="600" fill="#ffffff">## Knowledge</text>
+  <text x="368" y="254" font-size="13" fill="#c9d1d9">• a decision and why  (source)</text>
+  <text x="368" y="274" font-size="13" fill="#c9d1d9">• a rule, a measurement  (source)</text>
+  <text x="368" y="294" font-size="13" fill="#8b949e" text-decoration="line-through">• something that changed</text>
+  <text x="368" y="314" font-size="12" fill="#8b949e">grows after each session</text>
+
+  <!-- sessions -->
+  <rect x="660" y="66" width="260" height="92" rx="12" fill="#161b22" stroke="#b37feb" stroke-width="2"/>
+  <text x="678" y="94" font-size="14" font-weight="700" fill="#ffffff" font-family="ui-monospace, Consolas, monospace">sessions/2026-11-03-...</text>
+  <text x="678" y="116" font-size="13" fill="#b37feb">what happened that day</text>
+  <text x="678" y="138" font-size="13" fill="#c9d1d9">outcome · details · links</text>
+  <rect x="660" y="178" width="260" height="92" rx="12" fill="#161b22" stroke="#b37feb" stroke-width="2"/>
+  <text x="678" y="206" font-size="14" font-weight="700" fill="#ffffff" font-family="ui-monospace, Consolas, monospace">sessions/2026-11-10-...</text>
+  <text x="678" y="228" font-size="13" fill="#b37feb">what happened that day</text>
+  <text x="678" y="250" font-size="13" fill="#c9d1d9">outcome · details · links</text>
+  <rect x="660" y="290" width="260" height="100" rx="12" fill="#161b22" stroke="#8993a4" stroke-width="2"/>
+  <text x="678" y="318" font-size="14" font-weight="700" fill="#ffffff" font-family="ui-monospace, Consolas, monospace">inbox/</text>
+  <text x="678" y="340" font-size="13" fill="#8993a4">notes without a home yet</text>
+  <text x="678" y="362" font-size="13" fill="#c9d1d9">"organize the memory" files them</text>
+
+  <line x1="658" y1="120" x2="624" y2="180" stroke="#8b949e" stroke-width="2" marker-end="url(#b)"/>
+  <line x1="658" y1="224" x2="624" y2="230" stroke="#8b949e" stroke-width="2" marker-end="url(#b)"/>
+  <text x="640" y="110" text-anchor="end" font-size="12" fill="#8b949e">link + new facts</text>
+  <line x1="312" y1="300" x2="346" y2="270" stroke="#8b949e" stroke-width="2" marker-end="url(#b)"/>
+  <text x="330" y="322" font-size="12" fill="#8b949e">lists</text>
+  <text x="485" y="368" text-anchor="middle" font-size="13" fill="#8b949e">many links in = a big node in Obsidian's graph</text>
+  <text x="480" y="412" text-anchor="middle" font-size="13" fill="#8b949e">Sessions say what happened. The project note says what we know. me.md says who you are.</text>
+</svg>

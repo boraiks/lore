@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import frontmatter, guard, inbox, mesh, vault
+from . import frontmatter, guard, guides, inbox, mesh, vault
 from .turkish import fold, lower
 
 INBOX_LIST_MAX = 30
@@ -71,9 +71,7 @@ def inventory(vault_dir: Path) -> str:
         out.append(f"  (+{len(notes) - INBOX_LIST_MAX} more)")
     if inbox.declined(vault_dir):
         out.append("Declined areas: " + ", ".join(inbox.declined(vault_dir)))
-    out.append("To apply a plan the user approved (dry run first, then --apply): "
-               "python lore.py tag merge <tag>... --into <tag> | "
-               "python lore.py move <note>... --to <name> | python lore.py area add <name>")
+    out.append(guides.ORGANIZE_STEPS)
     return "\n".join(out)
 
 

@@ -231,6 +231,22 @@ def set_me(vault_dir: Path, body: str, now: datetime | None = None) -> Path:
 
 
 ANSWERS = "How I like answers"
+LANGUAGE = "Language for notes"
+
+
+def note_language(vault_dir: Path) -> str:
+    """What me.md says under "Language for notes" (first line), or "" if nothing."""
+    path = vault_dir / f"{ME}.md"
+    if not path.is_file():
+        return ""
+    inside = False
+    for line in frontmatter.parse(read(path))[1].splitlines():
+        text = line.strip()
+        if text.startswith("## "):
+            inside = text == f"## {LANGUAGE}"
+        elif inside and text and not text.startswith("Home: [["):
+            return text.lstrip("- ").strip()
+    return ""
 
 
 def add_me_line(vault_dir: Path, line: str, section: str = ANSWERS,

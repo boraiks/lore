@@ -9,8 +9,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import (config, digest, frontmatter, guard, hook, inbox, install, jot, knowledge, mesh,
-               organize, recall, seal, sessions, skills, vault, wire)
+from . import (config, digest, frontmatter, guard, guides, hook, inbox, install, jot,
+               knowledge, mesh, organize, recall, seal, sessions, skills, vault, wire)
 
 
 def _display(path: Path, notes_dir: Path) -> str:
@@ -305,12 +305,14 @@ def _pending_lines(items) -> list[str]:
             for p in items[:5]] + ([f"  (+{len(items) - 5} more)"] if len(items) > 5 else [])
 
 
-def _digest(args) -> int:
+def _digest(args, notes_dir: Path) -> int:
     path = digest.find_transcript(args.client, args.session)
     if path is None:
         print(f"ERROR: no transcript found for {args.client} session {args.session}. If it is "
               f"gone, run: python lore.py pending --skip {args.session}")
         return 5
+    print(guides.summary_steps(args.client, args.session, vault.note_language(notes_dir)))
+    print()
     print(digest.build(path))
     return 0
 
@@ -370,8 +372,7 @@ def _me(args, notes_dir: Path) -> int:
         waiting = digest.pending(notes_dir)
         if waiting:
             print(f"PENDING: {len(waiting)} session{'s' if len(waiting) > 1 else ''} without an "
-                  "outcome record. Without asking, start one background subagent per session "
-                  "(AGENTS.md: Summaries by a subagent), say so in one line, then go on:")
+                  "outcome record. " + guides.PENDING_HINT)
             print("\n".join(_pending_lines(waiting)))
         return 0
     try:
@@ -407,6 +408,7 @@ def _seal(args, notes_dir: Path) -> int:
         return 5
     word = "CREATED" if result.action == "created" else "UPDATED"
     print(f"OUTCOME {word}: {_display(result.path, notes_dir)} (session {result.session_id})")
+    print(guides.after_seal(vault.rel(result.path, notes_dir)[:-3]))
     knowledge.refresh_index(notes_dir, "sessions")
     return 0
 
@@ -566,6 +568,7 @@ def main(argv=None, notes_dir: Path | None = None) -> int:
             line = inbox.summary_line(notes_dir)
             if line:
                 print(line)
+                print(guides.INBOX_HINT)
         return 0
 
     if args.cmd == "mesh":
@@ -589,7 +592,7 @@ def main(argv=None, notes_dir: Path | None = None) -> int:
         return _know(args, notes_dir)
 
     if args.cmd == "digest":
-        return _digest(args)
+        return _digest(args, notes_dir)
 
     if args.cmd == "pending":
         return _pending(args, notes_dir)

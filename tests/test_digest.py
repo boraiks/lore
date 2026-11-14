@@ -177,7 +177,6 @@ class ReminderTest(unittest.TestCase):
         text = hook.reminder_text("claude", SID)
         self.assertIn("subagent", text)
         self.assertIn(f"digest --client claude --session {SID}", text)
-        self.assertIn("--summarizer subagent", text)
         self.assertIn(f"seal --client claude --session {SID} --private", text)
 
 

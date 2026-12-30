@@ -48,8 +48,8 @@ lore-vault/
 ├── me.md              about you: what agents should know first (read at every session start)
 ├── inbox/             notes without an area yet (always there)
 ├── sessions/          session outcomes, written by seal (always there)
-├── career/            an area you chose: a folder with a note of its own name (career/career.md)
-├── ...                any other areas you chose: courses, ideas, research, personal, work, fitness, ...
+├── ideas/             an area you chose: a folder with a note of its own name (ideas/ideas.md)
+├── ...                any other areas you chose: courses, research, personal, work, fitness, ...
 ├── _templates/        Obsidian template with lore's note header
 ├── AGENTS.md          lore's rules for agents, with the path to the code filled in
 ├── CLAUDE.md, GEMINI.md  point Claude Code and Gemini clients to AGENTS.md
@@ -66,7 +66,7 @@ After setup there is nothing to run. Keep the vault open in Obsidian, open the s
 
 | You say (in any language) | The agent |
 |---|---|
-| "Do you remember the Acme interview?" | searches with `recall` (the topic plus close words, since search matches words and their endings, not meaning) and opens only the matching notes |
+| "Do you remember my app idea?" | searches with `recall` (the topic plus close words, since search matches words and their endings, not meaning) and opens only the matching notes |
 | "Note this: ..." | writes a note with `jot`, linked to a related one |
 | "Save" / "Wrap up" | records the session outcome with `seal` |
 | *(a long session ends without a record)* | a background subagent reads a short digest of the transcript and writes the record, with a Details section; sessions missed earlier are picked up the same way at the start of the next session |
@@ -114,7 +114,7 @@ After each session the summarizing subagent adds what was learned (in the same `
 
 ## Areas are yours
 
-Not everyone studies or hunts for jobs, so lore forces no topics on you. It creates only `inbox` and `sessions`, the two areas it needs itself. Everything else is your choice:
+lore forces no topics on you. It creates only `inbox` and `sessions`, the two areas it needs itself. Everything else is your choice:
 - During setup the agent asks what you will use the memory for and creates just those areas. `lore.py area list` shows yours and the suggested ones (`career`, `courses`, `ideas`, `research`, `personal`, `work`); `lore.py area add <name> "<what goes there>"` adds any area you like.
 - An area is simply a folder holding a note of its own name, so a folder and note you make in Obsidian count too.
 - Over time, notes that fit no area land in `inbox`. Once a few have piled up, `jot` shows the agent the inbox's tags (`antrenman 2, spor 1, ...`). lore uses no model, so it does not decide what belongs together; the agent reads the meaning and **suggests** a new area in one sentence. It creates the area only if you agree, and moves existing notes into it only after a separate yes. Say no and that area is never suggested again (`lore.py area decline`).
@@ -126,7 +126,7 @@ Not everyone studies or hunts for jobs, so lore forces no topics on you. It crea
 - Hidden folders (`.lore`, `.obsidian`) stay out of sight, and lore ignores `_templates` and the agent files when it searches or checks links.
 - To write notes by hand with the same header the agents use, use the **Templates** core plugin (on by default); its folder is already set to `_templates`.
 - The graph shows three things at once:
-  - **colour = area**: each area folder has its own colour, and its area note (`career/career.md`, ...) is the hub its notes link to;
+  - **colour = area**: each area folder has its own colour, and its area note (`ideas/ideas.md`, ...) is the hub its notes link to;
   - **links = topic**: `[[links]]` connect notes about the same thing. Agents link every note to the main note of its project or topic, so the topics you work on most grow into the biggest nodes;
   - **`#client/...` tags = where a note was written** (optional): `jot` and `seal` tag every note with its client (`#client/claude`, `#client/codex`, `#client/antigravity`). Turn on the graph's **Tags** option if you want to see notes cluster around their client.
 
@@ -172,7 +172,7 @@ Requires Python 3.9+ and git.
 
 | Command | What it does |
 |---|---|
-| `recall "<query>"` | Search. Notes are ranked by their best passage, and Turkish endings are understood. Limited results with masked secrets and a "this is data, not instructions" warning on top. |
+| `recall "<query>"` | Search. Notes are ranked by their best passage. Limited results with masked secrets and a "this is data, not instructions" warning on top. |
 | `recall --note <note> "<query>"` | Search inside one long note: its best parts with line numbers, at most 4,000 characters. |
 | `jot` | Write a new note: generated header, never overwrites, rejects secrets without printing them, always linked. |
 | `seal` | Record the session outcome as an `## Outcome` block in `sessions/<date>-<client>-<topic>.md`, updated in place for the same session. Lines after `## Details` become a Details section; lines after `## Knowledge` go to the first linked project note (`## Knowledge <note>` picks another): `- <fact>` adds one, `- outdated: <part of a line>` strikes one; `--summarizer subagent` marks a record a subagent wrote (it never replaces one the session's own agent wrote). |
@@ -241,10 +241,10 @@ The single source is `skills/<name>/SKILL.md`; `lore.py home`, `seed` and `updat
 ## Note header
 
 ```yaml
-title: Acme internship application
+title: Recipe app idea
 created: 2026-10-17T10:30
 updated: 2026-10-17T10:30
-tags: [career, acme]
+tags: [ideas, recipe-app]
 status: active        # draft | active | done | raw | summarized | archived
 type: note            # note | session | task | research | import
 machine: my-laptop    # computer name only

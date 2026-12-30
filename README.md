@@ -22,7 +22,6 @@ You switch between AI clients; your memory should not care. lore keeps one folde
 - **Yours.** Markdown files on your computer. No database, no server, no network, no model calls.
 - **Light.** Agents search instead of loading everything, and a long note is searched inside, not opened.
 - **Private.** Every write passes a secret filter, and hooks act only in folders you allow.
-- **Turkish-aware.** `mülakatlar` finds a note that says `Mülakatı`. Other languages match by word.
 
 ## Quick start
 
@@ -47,7 +46,7 @@ The agent sets everything up, asks a few short questions about you, and tests it
 
 | You say | The agent |
 |---|---|
-| "Do you remember the Acme interview?" | searches the notes and opens only what matches |
+| "Do you remember my app idea?" | searches the notes and opens only what matches |
 | "Note this: ..." | writes a linked note |
 | "Save" | records what was done, decided and left open |
 | "Don't save this session" | records nothing |

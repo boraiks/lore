@@ -18,7 +18,8 @@ RULES_MAX = 7000   # characters of the rendered vault AGENTS.md, about 1750 toke
 
 class RulesFileTest(unittest.TestCase):
     def setUp(self):
-        self.text = install.sources(Path("C:/code/lore"))["AGENTS.md"]
+        # A fixed interpreter: the length must not depend on where Python is installed.
+        self.text = install.sources(Path("C:/code/lore"), "C:/Python314/python.exe")["AGENTS.md"]
 
     def test_rules_file_is_short(self):
         self.assertLessEqual(len(self.text), RULES_MAX)

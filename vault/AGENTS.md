@@ -17,11 +17,11 @@ Run `python {{LORE}}/lore.py me` first and follow what it prints: who the user i
 
     python {{LORE}}/lore.py recall "spor antrenman koşu"    # 5 results; --limit N (max 20)
 
-Search matches words, not meaning: search the topic together with its close words and synonyms in one call.
+Search matches words and their endings, not meaning: put the topic, its close words and exact names (ESP32, v0.7.1) in one call. Do not open a long note: `recall --note <note> "<query>"` prints its best parts with line numbers.
 
 ## Writing
 - Note: `python {{LORE}}/lore.py jot --area <area> --title "<title>" --tags a,b --client <claude|codex|antigravity> --link <note> --body-file -` (or `--body "<text>"`). It never overwrites. Areas: `lore.py area list`; if none fits, use `inbox`. Link the main note of the project or topic the note belongs to and every note it really relates to, not only the area note: main notes that many notes link to become the big nodes of the graph.
-- Knowledge: a project's main note keeps what we know in `## Knowledge` (decisions and why, rules, measurements, how things are done). After meaningful work add at most about five lasting lines: `python {{LORE}}/lore.py know <main note> "<one line>" --source <session note>`. A line that stopped being true: `know <main note> --outdated "<part of it>"` (struck through, never deleted). No main note yet: write one with `jot` first.
+- Knowledge: a project's main note keeps what we know in `## Knowledge` (decisions and why, rules, measurements, how things are done). Add to it in the `seal` body (below), not in a separate command. Without a seal: `lore.py know <main note> "<line>" ["<line>" ...] --source <note> [--outdated "<part of a line>"]` (struck through, never deleted). No main note yet: write one with `jot` first.
 - New areas: suggest one in a sentence when `jot` prints an `INBOX:` line whose tags share a theme, or when the user starts something new. Create it only on yes (`lore.py area add <name> "<what goes there>"`); on no run `lore.py area decline <name>`. Moving notes into it is a separate question.
 
 ## End of a session: the outcome record
@@ -29,7 +29,7 @@ After meaningful work (not a simple question or small talk), before your final a
 
 1. Find the notes the session touched and its project's main note with `recall`.
 2. Write 3-8 lines: what was done, what was decided and why, what is open, the next step. No raw chat, reasoning, tool output, secrets or personal data.
-3. Save, then add knowledge as the command says: `python {{LORE}}/lore.py seal --client <client> --topic "<topic>" --link <main note> [--link ...] --body-file -`. The session id is automatic in Claude Code; in Codex and Antigravity pass `--session` when the reminder gives one.
+3. End the text with a line `## Knowledge` and at most about five lasting lines for the main note: `- <fact>`, or `- outdated: <part of a line>` for one that stopped being true. Save it all in one call: `python {{LORE}}/lore.py seal --client <client> --topic "<topic>" --link <main note> [--link ...] --body-file -`. The session id is automatic in Claude Code; in Codex and Antigravity pass `--session` when the reminder gives one.
 
 - If your client can start a background subagent (Claude Code: Agent tool, model haiku, in the background), let it write the record instead: tell it to run `python {{LORE}}/lore.py digest --client <client> --session <id>` and follow the steps printed there. Say so in one line; do not ask.
 - If the user only writes "save" or "wrap up" (in any language), do steps 1-3 without asking anything, then give the note's path in one line.
@@ -39,4 +39,6 @@ After meaningful work (not a simple question or small talk), before your final a
 ## On request
 - "Check the memory": `python {{LORE}}/lore.py mesh`; show fixes as suggestions only.
 - "Organize the memory": `python {{LORE}}/lore.py organize` and follow its steps. "Undo": `python {{LORE}}/lore.py undo`.
+- "Is lore working?", or a lore command or hook fails: `lore.py doctor`; run a fix that changes files only after a yes.
+- "Where do my tokens go?": `lore.py usage` (30 days; `--days N`, 0 = everything); relay the numbers.
 - "Update lore": `python {{LORE}}/lore.py update`; apply hook changes (`lore.py wire --apply`) only after a clear yes.

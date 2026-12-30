@@ -86,12 +86,12 @@ class InstallTest(InstallCase):
 
 class RealSourcesTest(unittest.TestCase):
     def test_vault_rules_and_skills_use_the_full_lore_path(self):
-        srcs = install.sources(Path("C:/code/lore"))
-        self.assertIn("python C:/code/lore/lore.py recall", srcs["AGENTS.md"])
+        srcs = install.sources(Path("C:/code/lore"), "C:/py/python.exe")
+        self.assertIn("C:/py/python.exe C:/code/lore/lore.py recall", srcs["AGENTS.md"])
         for rel, text in srcs.items():
             self.assertNotIn("{{LORE}}", text, rel)
         memory = srcs[".claude/skills/lore-memory/SKILL.md"]
-        self.assertIn("python C:/code/lore/lore.py seal", memory)
+        self.assertIn("C:/py/python.exe C:/code/lore/lore.py seal", memory)
         self.assertEqual(memory, srcs[".agents/skills/lore-memory/SKILL.md"])
 
     def test_vault_rules_keep_the_safety_rules(self):

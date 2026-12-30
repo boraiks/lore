@@ -19,7 +19,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import skills, vault
+from . import command, skills, vault
 
 MANIFEST = Path(".lore") / "installed.json"
 CLIENT_FILE = "# {name}\n\nThe instructions for agents in this vault are in AGENTS.md.\n\n@AGENTS.md\n"
@@ -39,16 +39,18 @@ def _read(path: Path) -> str:
     return path.read_bytes().decode("utf-8")  # bytes as they are: no newline translation
 
 
-def sources(lore: Path | None = None) -> dict[str, str]:
+def sources(lore: Path | None = None, python: str | None = None) -> dict[str, str]:
     """Vault-relative path -> content, read from this repository, with `lore` (default:
-    this repository's own location) filled in as the path to the code."""
+    this repository's own location) filled in as the path to the code and
+    `python` as the interpreter to run it with (default: the one running now)."""
     repo = vault.REPO
     lore_path = Path(lore or repo).as_posix()
-    out = {"AGENTS.md": render(_read(repo / "vault" / "AGENTS.md"), lore_path),
+    python = python or command.python()
+    out = {"AGENTS.md": render(_read(repo / "vault" / "AGENTS.md"), lore_path, python),
            "CLAUDE.md": CLIENT_FILE.format(name="CLAUDE.md"),
            "GEMINI.md": CLIENT_FILE.format(name="GEMINI.md")}
     for name, src in skills.sources(repo).items():
-        text = render(_read(src), lore_path)
+        text = render(_read(src), lore_path, python)
         for target in skills.TARGETS:
             out[(target / name / "SKILL.md").as_posix()] = text
     return out

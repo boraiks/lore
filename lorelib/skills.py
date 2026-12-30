@@ -19,8 +19,9 @@ PREFIX = "lore-"  # only these copies are ours; other skills in the folders are 
 PLACEHOLDER = "{{LORE}}"
 
 
-def render(text: str, lore: str) -> str:
-    return text.replace(PLACEHOLDER, lore)
+def render(text: str, lore: str, python: str = "python") -> str:
+    """Sources say `python {{LORE}}/lore.py`; a vault copy names the interpreter that works."""
+    return text.replace(f"python {PLACEHOLDER}", f"{python} {lore}").replace(PLACEHOLDER, lore)
 
 
 def sources(repo: Path) -> dict[str, Path]:

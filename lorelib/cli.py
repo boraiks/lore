@@ -9,7 +9,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import (config, digest, frontmatter, guard, guides, hook, inbox, install, jot,
+from . import (command, config, digest, frontmatter, guard, guides, hook, inbox, install, jot,
                knowledge, mesh, organize, recall, seal, sessions, skills, vault, wire)
 
 
@@ -161,7 +161,7 @@ def _wire(args) -> int:
         for hint in c.hints:
             print(f"  SUGGESTION: {hint}")
     if not args.apply:
-        print("Dry run: nothing written. To apply: python lore.py wire --apply")
+        print(f"Dry run: nothing written. To apply: {command.lore()} wire --apply")
     else:
         backed_up = {c.path for c in changes if c.exists}
         for path in wire.apply(changes):
@@ -223,14 +223,14 @@ def _area(args, notes_dir: Path) -> int:
     suggested = [n for n in vault.SUGGESTED_AREAS if n not in existing]
     if suggested:
         print("Suggested, not created yet: " + ", ".join(suggested)
-              + "  (python lore.py area add <name>)")
+              + f"  ({command.lore()} area add <name>)")
     if inbox.declined(notes_dir):
         print("Declined: " + ", ".join(inbox.declined(notes_dir)))
     return 0
 
 
 _DRY = "Dry run: nothing written. To apply, add --apply."
-_UNDO = "Recorded; the whole tidy-up can be reverted with: python lore.py undo"
+_UNDO = f"Recorded; the whole tidy-up can be reverted with: {command.lore()} undo"
 
 
 def _tag(args, notes_dir: Path) -> int:
@@ -309,7 +309,7 @@ def _digest(args, notes_dir: Path) -> int:
     path = digest.find_transcript(args.client, args.session)
     if path is None:
         print(f"ERROR: no transcript found for {args.client} session {args.session}. If it is "
-              f"gone, run: python lore.py pending --skip {args.session}")
+              f"gone, run: {command.lore()} pending --skip {args.session}")
         return 5
     print(guides.summary_steps(args.client, args.session, vault.note_language(notes_dir)))
     print()
@@ -339,9 +339,9 @@ def _intro_prompt() -> str:
     lines = ["me.md has no answers yet. Ask the user these now, one or two at a time, in their "
              "language; they may skip any or all of them:"]
     lines += [f"  {i}. {q}" for i, q in enumerate(vault.INTRO_QUESTIONS, 1)]
-    lines += ["Then create only the areas they chose (python lore.py area add <name> "
+    lines += [f"Then create only the areas they chose ({command.lore()} area add <name> "
               "[\"<what goes there>\"]) and write their answers under the headings of me.md "
-              "(python lore.py me --body-file -). If they skip it all: python lore.py me --skip"]
+              f"({command.lore()} me --body-file -). If they skip it all: {command.lore()} me --skip"]
     return "\n".join(lines)
 
 
@@ -424,14 +424,14 @@ def _set_up(vault_dir: Path) -> None:
             print("NOTE: an open graph tab writes its own copy of the graph settings over "
                   "graph.json when the graph is zoomed or changed, so the area colours were "
                   "not written. Ask the user to close Obsidian, then run "
-                  "`python lore.py seed` again.")
+                  f"`{command.lore()} seed` again.")
             continue
         print("CREATED:" if action == "created" else "FILLED:", rel)
         if path.name == "graph.json" and vault.graph_tab_open(vault_dir) \
                 and vault.obsidian_running() is None:
             print("NOTE: could not tell whether Obsidian is open. If it is, with a graph tab, "
                   "that tab overwrites these colours; ask the user to close Obsidian and run "
-                  "`python lore.py seed` again.")
+                  f"`{command.lore()} seed` again.")
     words = {"created": "CREATED", "updated": "UPDATED"}
     for change in install.install(vault_dir):
         if change.action in words:
@@ -444,10 +444,10 @@ def _set_up(vault_dir: Path) -> None:
     knowledge.refresh_all(vault_dir)
     print("Existing notes untouched.")
     if vault.me_is_blank(vault_dir):
-        print("NEXT: ask the intro questions; `python lore.py me` lists them.")
+        print(f"NEXT: ask the intro questions; `{command.lore()} me` lists them.")
     if vault.obsidian_welcome(vault_dir):
         print(f"ASK: Obsidian's starter note {vault.WELCOME} is still untouched. Ask the user "
-              "whether to remove it; only on yes run `python lore.py welcome --remove` "
+              f"whether to remove it; only on yes run `{command.lore()} welcome --remove` "
               "(it goes to the vault's .trash).")
 
 
@@ -455,7 +455,7 @@ def _welcome(args, notes_dir: Path) -> int:
     if not args.remove:
         path = vault.obsidian_welcome(notes_dir)
         print(f"{vault.WELCOME} is Obsidian's untouched starter note; remove it only after "
-              "the user says yes: python lore.py welcome --remove" if path else
+              f"the user says yes: {command.lore()} welcome --remove" if path else
               f"No untouched {vault.WELCOME} from Obsidian here.")
         return 0
     try:
@@ -472,7 +472,7 @@ def _home(args) -> int:
         path, source = vault.locate()
         print(f"Vault: {path.as_posix()} ({source})")
         print("The folder exists." if path.is_dir() else
-              "The folder does not exist yet. To set it up: python lore.py home <folder>")
+              f"The folder does not exist yet. To set it up: {command.lore()} home <folder>")
         return 0
     others = vault.nested_vaults(Path(args.folder))
     if others and not args.this_folder:
@@ -480,7 +480,7 @@ def _home(args) -> int:
               "wrong one. Nothing was set up.")
         for other in others:
             print("  ", other.as_posix())
-        print("Ask the user which folder is their vault and run `python lore.py home <it>`; "
+        print(f"Ask the user which folder is their vault and run `{command.lore()} home <it>`; "
               "to use this folder anyway, add --this-folder.")
         return 7
     path = vault.set_home(Path(args.folder))
@@ -505,7 +505,7 @@ def _update(args) -> int:
     pending = [c for c in wire.plan() if c.installed and (c.changed or c.error)]
     if pending:
         print("Hooks: changes are waiting (" + ", ".join(c.client for c in pending) + "). "
-              "Review with `python lore.py wire`, then apply with `--apply`.")
+              f"Review with `{command.lore()} wire`, then apply with `--apply`.")
     else:
         print("Hooks: nothing to do.")
     return 0

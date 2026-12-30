@@ -19,13 +19,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import (config, frontmatter, guides, logbook, outcome, sessionlog, sessions, transcript,
+from . import (command, config, frontmatter, guides, logbook, outcome, sessionlog, sessions, transcript,
                vault)
 from .transcript import REMINDER_TAG
 
 CLIENTS = ("claude", "codex", "antigravity")
 MAX_INPUT = 1_000_000
-LORE_PY = vault.REPO / "lore.py"
 _SESSION_ID = sessions.SESSION_ID
 
 
@@ -76,7 +75,7 @@ def read_input(client: str, data: dict, event: str = "") -> HookInput:
 
 
 def reminder_text(client: str, session_id: str) -> str:
-    lore = f"python {LORE_PY.as_posix()}"
+    lore = command.lore()
     who = f"--client {client} --session {session_id}"
     return (f"{REMINDER_TAG} This session has no outcome record yet (shown once; nothing was "
             "written to memory). Small talk: finish normally. The user said it should not be "

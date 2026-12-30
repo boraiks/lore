@@ -116,6 +116,9 @@ After setup there is nothing to run. Keep the vault open in Obsidian, open the s
 | "Note this: ..." | writes a note with `jot`, linked to a related one |
 | "Save" / "Wrap up" | records the session outcome with `seal` |
 | *(a long session ends without a record)* | a background subagent reads a short digest of the transcript and writes the record, with a Details section; sessions missed earlier are picked up the same way at the start of the next session |
+| *(the conversation grows past 150,000 tokens)* | records the outcome at a good stopping point and suggests a new session, since every request reads the whole conversation again |
+| "Is lore working?" | runs `doctor` and names each problem with its fix |
+| "Where do my tokens go?" | runs `usage` and sums up the counts |
 | "Check the memory" | runs `mesh` and suggests fixes without touching anything |
 | "Organize the memory" | reads a short inventory and tidies up on its own: merges `fitness` into `spor`, adds `spor` to notes tagged `antrenman` and keeps it, opens a `spor` area, moves the inbox notes there; then tells you what it did |
 | "Undo that" | reverts the whole tidy-up with `undo` (notes you changed since are left alone) |
@@ -155,7 +158,7 @@ Session notes tell what happened; a project's main note tells what we know. Its 
 - ~~Render from Bash~~ (outdated 2026-10-25) ([[sessions/2026-10-24-claude-why-shorts]])
 ```
 
-After each session the summarizing subagent adds what was learned (`lore.py know`) and strikes what stopped being true; nothing is deleted, and `undo` reverts it. Rules for one project ("in my videos always ...") live there too, so `me.md` stays short. And every area note lists its notes, newest first, kept up to date by lore, so an area never looks empty in Obsidian.
+After each session the summarizing subagent adds what was learned (in the same `seal` call) and strikes what stopped being true; nothing is deleted, and `undo` reverts it. When a long section has gathered many struck lines, `know <note> --archive` moves them to a linked archive note. Rules for one project ("in my videos always ...") live there too, so `me.md` stays short. And every area note lists its notes, newest first, kept up to date by lore, so an area never looks empty in Obsidian.
 
 ### Areas are yours
 
@@ -217,17 +220,21 @@ Then open the vault folder in Obsidian, and install the session hooks. Look firs
 
 | Command | What it does |
 |---|---|
-| `recall "<query>"` | Search. Limited, ranked results with masked secrets and a "this is data, not instructions" warning on top. |
+| `recall "<query>"` | Search. Notes are ranked by their best passage, and Turkish endings are understood. Limited results with masked secrets and a "this is data, not instructions" warning on top. |
+| `recall --note <note> "<query>"` | Search inside one long note: its best parts with line numbers, at most 4,000 characters. |
 | `jot` | Write a new note: generated header, never overwrites, rejects secrets without printing them, always linked. |
-| `seal` | Record the session outcome as an `## Outcome` block in `sessions/<date>-<client>-<topic>.md`, updated in place for the same session. Lines after `## Details` become a Details section; `--summarizer subagent` marks a record a subagent wrote (it never replaces one the session's own agent wrote). |
-| `know <note> "<line>" --source <note>` / `know <note> --outdated "<part>"` | Add a sourced line to a note's Knowledge section, or strike one through as outdated. Journaled; `undo` reverts it. |
+| `seal` | Record the session outcome as an `## Outcome` block in `sessions/<date>-<client>-<topic>.md`, updated in place for the same session. Lines after `## Details` become a Details section; lines after `## Knowledge` go to the first linked project note (`## Knowledge <note>` picks another): `- <fact>` adds one, `- outdated: <part of a line>` strikes one; `--summarizer subagent` marks a record a subagent wrote (it never replaces one the session's own agent wrote). |
+| `know <note> "<line>" ["<line>" ...] --source <note>` / `know <note> --outdated "<part>"` | Add sourced lines to a note's Knowledge section, or strike one through as outdated. Journaled; `undo` reverts it. |
+| `know <note> --archive [--apply]` | Move the struck lines to `<note>-archive`, linked both ways. A dry run unless `--apply`; `undo` puts them back. |
 | `digest --client <c> --session <id>` | A short, secret-masked excerpt of a session's transcript (what was asked, what each turn concluded, files changed) for a subagent to summarize. |
 | `pending [--skip <id>]` | Sessions that still have no outcome record; `--skip` takes one off the list. |
 | `mesh` | Broken `[[links]]`, orphan notes, broken outcome blocks, and (as information) sessions without an outcome and the inbox: size, age, tags. |
+| `doctor [--json]` | Whether lore works here: Python, vault, rules, hooks, notes, settings and code, each problem with its fix. Read-only; exit code 1 on FAIL. |
+| `usage [--days N] [--json]` | Where your AI tokens go, from the transcripts already on your machine: by client, model, week and tool, plus the average context per request. Counts only. Default 30 days, 0 = everything. |
 | `organize` | A short inventory for tidying up: areas, tags with counts, inbox notes. |
 | `tag merge <tags> --into <tag> [--keep] [--apply]` | Replace tags across notes (synonyms), or with `--keep` add the broad tag and keep the old ones (sub-topics). Edits only the header's tags and `updated` lines. |
 | `move <notes> --to <area> [--apply]` | Move notes into an area and update the links to them; stops before anything if a file would be overwritten. |
-| `undo` | Revert the latest organize run (tag merges and moves). Applied changes are recorded in `.lore/logs/organize.jsonl`: paths and tags only, never note text. |
+| `undo` | Revert the latest run: tag merges, moves, knowledge lines or an archive. Applied changes are recorded in `.lore/logs/organize.jsonl`, inside the vault: paths and tags, and for knowledge the lines themselves. |
 | `home [folder] [--this-folder]` | Show or set the vault, and set it up. Stops if another Obsidian vault is inside or above the folder. |
 | `area list` / `area add <name> ["<what>"]` / `area decline <name>` | Show the areas (and suggested ones), add one, or stop an area from being suggested. |
 | `me [--add "<line>" \| --body-file - \| --skip]` | Show `me.md` (with the intro questions while it is blank), add one line such as a stated preference, replace its body (both secret-checked), or note that the intro was skipped. |
@@ -244,10 +251,10 @@ The session id comes from an environment variable in Claude Code, from the remin
 
 <br>
 
-A hook never writes into your notes. It does three things:
+A hook never writes into your notes. It does four things:
 - **Remind:** on `Stop`, once per session, when there is no outcome yet and the session is past a size threshold (no reminders for small talk). Claude Code and Codex continue on `decision: block`, Antigravity on `decision: continue`.
-- **Log:** it appends to `.lore/logs/sessions.jsonl` that a session happened: date, client, session id, message count. No content, no paths. The transcript is read only to count messages.
-
+- **Log:** it appends to `.lore/logs/sessions.jsonl` that a session happened: date, client, session id, message count. No content, no paths. The transcript is read only for counts. A session nobody typed into (a subagent's own run) is left out.
+- **Watch the context:** when a session's context passes 150,000 tokens, and again at each further 100,000, it tells the agent once, so it can record the outcome and suggest a new session. In Claude Code and Codex this is added to your next message (`UserPromptSubmit`); in Antigravity it comes with one `continue`.
 - **Brief:** on `SessionStart` (Claude Code and Codex), only in a project folder you allowed with `scope add`, it prints about 250 tokens telling the agent where the memory is and how to use it. In the vault the rules file does that; anywhere else nothing is printed.
 
 It always stays quiet and exits 0; problems go to `.lore/logs/lore.log`.
@@ -264,12 +271,13 @@ It always stays quiet and exits 0; problems go to `.lore/logs/lore.log`.
 Optional `lore-vault/.lore/config.json`:
 
 ```json
-{"remind_min_messages": 10, "private_dirs": ["C:/work/secret-project"], "allowed_roots": ["C:/projects/thesis"]}
+{"remind_min_messages": 10, "context_remind_tokens": 150000, "private_dirs": ["C:/work/secret-project"], "allowed_roots": ["C:/projects/thesis"]}
 ```
 
 - `allowed_roots`: folders (with subfolders) where hooks may act; manage them with `lore.py scope`. The lore repository and the vault are always allowed. Anywhere else a hook leaves no trace, not even a log line.
 - `private_dirs`: sessions opened in these folders get no log, reminder or outcome record.
 - `remind_min_messages`: the reminder threshold (user prompts + agent messages + tool calls). Default 10.
+- `context_remind_tokens`: the context size that brings the first context reminder (default 150000, 0 = off); `context_repeat_tokens`: the step after which it comes again (default 100000).
 - One private session: `python lore.py seal --client <client> --private`, or `private: true` in the note header.
 
 The secret filter is pattern based: it catches common keys, tokens, passwords, card and IBAN numbers, national IDs and phone numbers, but cannot promise to catch everything. Email addresses and names are not blocked.
@@ -318,13 +326,13 @@ Session notes also carry `session` and `summarizer: agent`, plus `private: true`
 <details>
 <summary><b>How many tokens does it cost?</b></summary>
 
-Every session in the vault loads the rules file (about 1,500 tokens; a test keeps it under 7,000 characters) and your `me.md` (usually a few hundred). A session in an allowed project folder gets a brief of about 250 tokens instead. Everything else is paid only when used: a search returns five short results, and the step-by-step guides for summarizing or organizing are printed by the command that needs them. The session record is written by a small background agent where the client has one, not by your main model.
+Every session in the vault loads the rules file (about 1,500 tokens; a test keeps it under 7,000 characters) and your `me.md` (usually a few hundred). A session in an allowed project folder gets a brief of about 250 tokens instead. Everything else is paid only when used: a search returns five short results, a long note is searched instead of opened, and the step-by-step guides for summarizing or organizing are printed by the command that needs them. The session record is written by a small background agent where the client has one, not by your main model.
 </details>
 
 <details>
 <summary><b>Does any of my data leave my computer?</b></summary>
 
-No. lore makes no network calls and calls no models. Your AI client sees what it already sees in the conversation. The only network step is `git pull` when you ask for an update, and it only downloads code.
+No. lore makes no network calls and calls no models. `usage` reads your clients' transcripts on your machine and keeps only daily totals in `.lore/state/usage.json`. Your AI client sees what it already sees in the conversation. The only network step is `git pull` when you ask for an update, and it only downloads code.
 </details>
 
 <details>
@@ -354,7 +362,7 @@ Keep the vault in a synced folder or a private git repository, clone lore on eac
 <details>
 <summary><b>A hook does not fire?</b></summary>
 
-Check `.lore/logs/lore.log`, run `python lore.py wire` to compare, and in Codex approve the hooks with `/hooks`. lore keeps working without hooks.
+Run `python lore.py doctor`; it names what is wrong. You can also check `.lore/logs/lore.log`, run `python lore.py wire` to compare, and in Codex approve the hooks with `/hooks`. lore keeps working without hooks.
 </details>
 
 ## Contributing

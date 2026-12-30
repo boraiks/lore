@@ -14,10 +14,15 @@
 - **Privacy:** an allow list (`allowed_roots`, the `scope` command), `private_dirs`, `seal --private`, a secret and personal-number filter, and the public repository test.
 - **Skills:** `lore-memory`, `lore-check`, `lore-setup`, from one source in `skills/`; `seed` syncs both client folders.
 - **One-message install, updates and Obsidian:** `INSTALL.md` lets an agent set lore up from a single pasted message. The vault gets lore's real rules and skills (with the path to the code filled in), tracked by hash so `lore.py update` refreshes untouched copies and keeps edited ones. Also an Obsidian note template and graph colours, each only if missing.
+- **Passage search:** notes are ranked by their best passage of about 900 characters (BM25, built in memory), words are compared stem with stem, and names such as ESP32 / esp-32 count as one. `recall --note` searches inside a long note. `bench/search_eval.py` measures it on invented Turkish notes.
+- **One call to save:** the `seal` body carries the knowledge lines too, checked as a whole before anything is written. `know --archive` moves struck lines out of a long note.
+- **Health check:** `doctor` checks Python, vault, rules, hooks, notes, settings and code without writing anything, and names the fix for each problem.
+- **Token report:** `usage` counts tokens and tools from local transcripts and keeps daily totals.
+- **Context reminder:** past 150,000 tokens, and at each further 100,000, the agent is told once to record the outcome and suggest a new session.
+- **Session count:** runs nobody typed into are not logged, and a resumed or forked Claude Code session counts only its own messages (Windows and macOS).
 
 ## Next
-- [ ] **Health check and safe repair.** One command to check everything. Repairs only do safe, reversible things, always show a dry run first, and offer anything that touches user content as a suggestion.
-- [ ] **Message count in resumed sessions.** A session opened as a continuation of another carries the old conversation in its transcript, so the reminder threshold is reached too early. The hook should count only the session's own messages.
+- [ ] **Safe repair.** `doctor` only reports. Repairs would do safe, reversible things only, always show a dry run first, and offer anything that touches user content as a suggestion.
 - [ ] **Importing old chat history.** Read Claude Code, Codex and Antigravity records read-only. Dry run by default, safe to re-run with stable ids, masked excerpts written to `imports/`.
 - [ ] **Skill drafts proposed by the agent.** When the agent sees recurring work, it proposes a draft for `skills/`. The draft is written only after the user approves; nothing is enabled automatically.
 - [ ] **Optional: summaries by a small model.** **Warning: this adds network and model use, and notes go to the model provider; a privacy risk.** It would be off by default, and `private` notes would never be sent. Not planned for now.

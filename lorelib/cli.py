@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import (command, config, digest, doctor, frontmatter, guard, guides, hook, inbox, install,
-               jot, knowledge, mesh, organize, recall, seal, sessions, skills, vault, wire)
+               jot, knowledge, mesh, organize, recall, seal, sessions, skills, usage, vault, wire)
 
 
 def _display(path: Path, notes_dir: Path) -> str:
@@ -129,6 +129,11 @@ def _parser() -> argparse.ArgumentParser:
     hm.add_argument("folder", nargs="?", help="if given: saved to ~/.lore.json and set up")
     hm.add_argument("--this-folder", action="store_true",
                     help="use the folder even though another Obsidian vault is inside or above it")
+
+    us = sub.add_parser("usage", help="where the AI tokens go: counts from local transcripts")
+    us.add_argument("--days", type=int, default=usage.DEFAULT_DAYS,
+                    help=f"last N days (default {usage.DEFAULT_DAYS}); 0 = everything")
+    us.add_argument("--json", action="store_true")
 
     sc = sub.add_parser("scope", help="folders where the hooks act (allowed_roots)")
     scs = sc.add_subparsers(dest="scope_cmd", required=True)
@@ -514,6 +519,15 @@ def _update(args) -> int:
     return 0
 
 
+def _usage(args) -> int:
+    if args.days < 0:
+        print("ERROR: --days takes 0 (everything) or a number of days")
+        return 5
+    commands = next(a.choices for a in _parser()._actions if a.dest == "cmd")
+    print(usage.render(usage.collect(args.days, commands), args.json))
+    return 0
+
+
 def main(argv=None, notes_dir: Path | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.cmd == "hook":
@@ -618,5 +632,8 @@ def main(argv=None, notes_dir: Path | None = None) -> int:
 
     if args.cmd == "move":
         return _move(args, notes_dir)
+
+    if args.cmd == "usage":
+        return _usage(args)
 
     return 2

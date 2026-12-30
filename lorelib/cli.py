@@ -46,7 +46,8 @@ def _parser() -> argparse.ArgumentParser:
     dr = sub.add_parser("doctor", help="check that lore works; read-only, exit code 1 on FAIL")
     dr.add_argument("--json", action="store_true")
 
-    s = sub.add_parser("seal", help="record the session outcome (3-8 lines, linked)")
+    s = sub.add_parser("seal", help="record the session outcome (3-8 lines, linked); a "
+                       "'## Knowledge' part of the body adds lines to the project's note")
     s.add_argument("--client", required=True, choices=seal.CLIENTS)
     s.add_argument("--session", help="default: the client's environment variable, else --topic")
     s.add_argument("--topic", help="what the session was about; title and new note name")
@@ -95,12 +96,16 @@ def _parser() -> argparse.ArgumentParser:
                     help="add the target and keep the old tags (sub-topics, not synonyms)")
     tm.add_argument("--apply", action="store_true")
 
-    kn = sub.add_parser("know", help="add a sourced line to a note's Knowledge section")
+    kn = sub.add_parser("know", help="add sourced lines to a note's Knowledge section")
     kn.add_argument("note", help="the project or topic note, e.g. work/layercraft")
-    kn.add_argument("fact", nargs="?", help="one line: a decision, a rule, a measurement, a fact")
+    kn.add_argument("fact", nargs="*", help="one line each: a decision, a rule, a measurement")
+    kn.add_argument("--body-file", help="lines '- <fact>' or '- outdated: <part>'; '-' for stdin")
     kn.add_argument("--source", help="the note it comes from, usually the session note")
-    kn.add_argument("--outdated", metavar="FRAGMENT",
-                    help="strike through the one knowledge line containing this text")
+    kn.add_argument("--outdated", metavar="FRAGMENT", action="append", default=[],
+                    help="strike through the one knowledge line containing this text; repeatable")
+    kn.add_argument("--archive", action="store_true",
+                    help="move the outdated lines to <note>-archive; dry run unless --apply")
+    kn.add_argument("--apply", action="store_true", help="with --archive: write it")
 
     mv = sub.add_parser("move", help="move notes into an area, keeping links; dry run unless --apply")
     mv.add_argument("notes", nargs="+", help="vault-relative or full paths")
@@ -275,23 +280,44 @@ def _move(args, notes_dir: Path) -> int:
     return 0
 
 
+def _archive(args, notes_dir: Path) -> int:
+    if args.fact or args.outdated or args.body_file:
+        raise ValueError("--archive goes alone; add or strike lines in another call")
+    done = knowledge.archive(notes_dir, args.note, apply=args.apply)
+    if not done.lines:
+        print("Nothing to move: the Knowledge section has no outdated lines.")
+        return 0
+    print(f"{'MOVED' if args.apply else 'WOULD MOVE'}: {done.lines} outdated "
+          f"line{'s' if done.lines > 1 else ''} to {vault.rel(done.path, notes_dir)}; "
+          f"the note goes from {done.before:,} to {done.after:,} characters. "
+          + (f"To take it back: {command.lore()} undo" if args.apply else _DRY))
+    return 0
+
+
 def _know(args, notes_dir: Path) -> int:
     try:
-        if args.outdated:
-            line = knowledge.outdate(notes_dir, args.note, args.outdated)
-            print("OUTDATED:", line)
-            return 0
-        if not args.fact or not args.source:
-            print("ERROR: give the line and --source <note> (or --outdated <fragment>)")
-            return 5
-        added = knowledge.add(notes_dir, args.note, args.fact, args.source)
+        if args.archive:
+            return _archive(args, notes_dir)
+        rows = args.fact + (_read_body(args).splitlines() if args.body_file else [])
+        facts, outdated = knowledge.parse(rows)
+        change = knowledge.know(notes_dir, args.note, facts, outdated + args.outdated, args.source)
     except guard.SecretRejected as e:
         print(f"REJECTED: {e}. Nothing was written; remove that part.")
         return 3
-    except ValueError as e:
+    except (ValueError, OSError) as e:
         print(f"ERROR: {e}")
         return 5
-    print("ADDED to the Knowledge section." if added else "ALREADY there; nothing changed.")
+    for line in change.struck:
+        print("OUTDATED:", guard.clip(line, 120))
+    if change.added:
+        print(f"ADDED {change.added} lines to the Knowledge section." if change.added > 1
+              else "ADDED to the Knowledge section.")
+    if change.same:
+        print(f"ALREADY there: {change.same}." if change.records
+              else "ALREADY there; nothing changed.")
+    hint = knowledge.size_hint(notes_dir, change.path)
+    if hint:
+        print(hint)
     return 0
 
 
@@ -416,7 +442,16 @@ def _seal(args, notes_dir: Path) -> int:
         return 5
     word = "CREATED" if result.action == "created" else "UPDATED"
     print(f"OUTCOME {word}: {_display(result.path, notes_dir)} (session {result.session_id})")
-    print(guides.after_seal(vault.rel(result.path, notes_dir)[:-3]))
+    for change in result.knowledge:
+        counts = ((change.added, "added"), (len(change.struck), "outdated"),
+                  (change.same, "already there"))
+        print(f"KNOWLEDGE {vault.rel(change.path, notes_dir)}: "
+              + ", ".join(f"{n} {what}" for n, what in counts if n))
+        hint = knowledge.size_hint(notes_dir, change.path)
+        if hint:
+            print(hint)
+    if not result.knowledge:
+        print(guides.AFTER_SEAL)
     knowledge.refresh_index(notes_dir, "sessions")
     return 0
 

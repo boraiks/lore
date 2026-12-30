@@ -29,15 +29,17 @@ def summary_steps(client: str, session_id: str, language: str = "") -> str:
         f"`{lore} recall \"<topic and close words>\"`. No main note yet: write one with `jot`.",
         f"3. Write {lang}: 3-8 outcome lines (what was done, what was decided and why, what "
         "is open, the next step), then a line `## Details` and at most 25 lines (decisions and "
-        "reasons, files changed, approaches tried and dropped, open threads). No secrets, "
-        "personal data or raw chat.",
-        f"4. Save: `{lore} seal {who} --summarizer subagent --topic \"<topic>\" --link <main note> "
-        "[--link ...] --body-file -`. If it says the session already has a record written by "
-        "its own agent, stop; that is fine.",
-        "5. Add at most about five lasting lines (decisions, rules, measurements, how things "
-        f"are done) to the main note: `{lore} know <main note> \"<line>\" --source <the session "
-        "note seal printed>`; strike a line that stopped being true with `know <main note> "
-        "--outdated \"<part of it>\"`. Read its Knowledge section first and repeat nothing.",
+        "reasons, files changed, approaches tried and dropped, open threads), then a line "
+        "`## Knowledge` and at most about five lasting lines for the main note (decisions, rules, "
+        "measurements, how things are done), one `- <fact>` each; `- outdated: <part of a line "
+        "there>` strikes one that stopped being true. Search the main note's Knowledge section "
+        "for the topic first and repeat nothing; leave the part out if nothing lasting was "
+        "learned. No secrets, personal data or raw chat.",
+        f"4. Save it all in one call: `{lore} seal {who} --summarizer subagent --topic "
+        "\"<topic>\" --link <main note> [--link ...] --body-file -`. Knowledge "
+        "goes to the first linked project note; `## Knowledge <note>` names another. An error "
+        "means nothing was written: fix it and repeat. If it says the session already has a record written by its own agent, stop; "
+        "that is fine.",
     ])
 
 
@@ -63,9 +65,10 @@ INBOX_HINT = ("If several of these tags are one theme that no area covers, sugge
               + command.lore("area decline <name>") + ".")
 
 
-def after_seal(session_note: str) -> str:
-    return ("NEXT: add what was learned (at most about five lasting lines) to the project's "
-            f"main note: {_lore()} know <main note> \"<line>\" --source {session_note}")
+# Printed after a record without knowledge lines. For next time: asking for them now would
+# cost the request that the one-call form saves.
+AFTER_SEAL = ('TIP: next time put lasting facts in this same call: end the body with a line '
+              '"## Knowledge", then "- <fact>" or "- outdated: <part of a line>".')
 
 
 PENDING_HINT = ("Without asking, start one background subagent per session (Claude Code: Agent "

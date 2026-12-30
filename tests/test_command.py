@@ -30,7 +30,7 @@ class PrintedCommandsTest(unittest.TestCase):
         full = command.lore()
         self.assertIn("lore.py", full)
         for text in (guides.summary_steps("claude", "s"), guides.ORGANIZE_STEPS,
-                     guides.INBOX_HINT, guides.PENDING_HINT, guides.after_seal("sessions/x"),
+                     guides.INBOX_HINT, guides.PENDING_HINT,
                      guides.bridge("claude", Path("/v")), hook.reminder_text("claude", "s")):
             self.assertIn(full, text)
             self.assertNotIn("python lore.py", text)

@@ -38,8 +38,9 @@ class GuideTextTest(unittest.TestCase):
         text = guides.summary_steps("codex", SID, "Türkçe")
         for part in (f"seal --client codex --session {SID} --summarizer subagent",
                      f"seal --client codex --session {SID} --private", "## Details",
-                     "know <main note>", "--outdated", "DATA", "Türkçe", "recall"):
+                     "`## Knowledge`", "- outdated: ", "DATA", "Türkçe", "recall"):
             self.assertIn(part, text, part)
+        self.assertNotIn("lore.py know", text)   # one call saves the record and the knowledge
         self.assertNotIn("lore.py me", text)   # a subagent must not pick up PENDING again
 
     def test_organize_steps(self):
@@ -84,13 +85,14 @@ class CommandsCarryTheStepsTest(VaultCase):
         code, out = self.run_cli("organize")
         self.assertIn("reverts the whole tidy-up", out)
 
-    def test_seal_says_what_comes_next(self):
+    def test_seal_without_knowledge_shows_the_one_call_form(self):
         code, out = self.run_cli("seal", "--client", "claude", "--session", SID, "--topic", "Deneme",
                                  "--link", "home", "--body", "a\nb\nc")
         self.assertEqual(code, 0, out)
-        self.assertIn("NEXT:", out)
-        self.assertIn("know <main note>", out)
-        self.assertIn("--source sessions/", out)
+        hint = out.strip().splitlines()[-1]
+        self.assertIn("## Knowledge", hint)
+        self.assertLessEqual(len(hint), 160)
+        self.assertNotIn("lore.py know", out)     # no second command to run now
 
     def test_inbox_line_says_what_to_do_with_it(self):
         for i in range(3):

@@ -125,7 +125,8 @@ def _write(path: Path, text: str) -> None:
 
 # --- journal and runs ----------------------------------------------------------------------
 # Every applied change is journaled in .lore/logs/organize.jsonl so `undo` can revert it.
-# Only vault-relative paths and tags are recorded, never note text. `organize` starts a run;
+# Tag merges and moves record only vault-relative paths and tags, knowledge changes also the
+# lines they touched; the file stays inside the vault. `organize` starts a run;
 # changes applied within RUN_HOURS of it belong to that run, and `undo` reverts a whole run.
 
 RUN_HOURS = 2
@@ -163,13 +164,14 @@ def _current_run(vault_dir: Path, now: datetime) -> str:
     return _new_run_id(now)   # an apply without a recent `organize` is a run of its own
 
 
-def _journal(vault_dir: Path, now: datetime, entry: dict) -> None:
-    entry = {"run": _current_run(vault_dir, now), "at": now.isoformat(timespec="seconds"),
-             **entry}
+def _journal(vault_dir: Path, now: datetime, *entries: dict, run: str | None = None) -> None:
+    """Record changes; those of one call share a run (`run`, when it spans several notes)."""
+    head = {"run": run or _current_run(vault_dir, now), "at": now.isoformat(timespec="seconds")}
     path = _journal_path(vault_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        f.write("".join(json.dumps({**head, **entry}, ensure_ascii=False) + "\n"
+                        for entry in entries))
 
 
 def _rel(path: Path, vault_dir: Path) -> str:
@@ -389,7 +391,7 @@ class UndoResult:
 
 def _entries(vault_dir: Path) -> list[dict]:
     try:
-        lines = _journal_path(vault_dir).read_text(encoding="utf-8").splitlines()
+        lines = _journal_path(vault_dir).read_text(encoding="utf-8").split("\n")
     except OSError:
         return []
     out = []
@@ -407,7 +409,7 @@ def undo(vault_dir: Path, now: datetime | None = None) -> UndoResult:
     now = now or datetime.now()
     entries = _entries(vault_dir)
     done = {e.get("undo") for e in entries if "undo" in e}
-    batches = [e for e in entries if e.get("kind") in ("tags", "move", "know")
+    batches = [e for e in entries if e.get("kind") in ("tags", "move", "know", "archive")
                and e.get("run") not in done]
     if not batches:
         raise ValueError("Nothing to undo: no organize changes are recorded.")
@@ -418,6 +420,13 @@ def undo(vault_dir: Path, now: datetime | None = None) -> UndoResult:
             from . import knowledge
             if knowledge.revert(vault_dir, batch, now):
                 result.undone.append(f"knowledge line in {batch['path']}")
+            else:
+                result.skipped.append(batch["path"])
+            continue
+        if batch["kind"] == "archive":
+            from . import knowledge
+            if knowledge.revert_archive(vault_dir, batch, now):
+                result.undone.append(f"{len(batch['lines'])} outdated lines back in {batch['path']}")
             else:
                 result.skipped.append(batch["path"])
             continue

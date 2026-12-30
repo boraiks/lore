@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import io
 import os
 import sys
 from datetime import datetime
@@ -29,6 +28,7 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("query", nargs="+")
     r.add_argument("--limit", type=int, default=recall.DEFAULT_LIMIT,
                    help=f"max results (default {recall.DEFAULT_LIMIT}, cap {recall.MAX_LIMIT})")
+    r.add_argument("--note", help="search inside this one note and print its best parts")
 
     j = sub.add_parser("jot", help="write a new note (generated header, no overwrite, no secrets)")
     j.add_argument("--area", required=True, help="an existing area; see `lore.py area list`")
@@ -570,6 +570,15 @@ def _usage(args) -> int:
     return 0
 
 
+def _recall_note(args, notes_dir: Path) -> int:
+    try:
+        print(recall.recall_note(notes_dir, args.note, " ".join(args.query)))
+    except ValueError as e:
+        print(f"ERROR: {e}")
+        return 5
+    return 0
+
+
 def main(argv=None, notes_dir: Path | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.cmd == "hook":
@@ -596,6 +605,8 @@ def main(argv=None, notes_dir: Path | None = None) -> int:
         return 0
 
     if args.cmd == "recall":
+        if args.note:
+            return _recall_note(args, notes_dir)
         hits = recall.recall(notes_dir, " ".join(args.query), args.limit)
         print(recall.format_hits(hits, " ".join(args.query), args.limit))
         return 0

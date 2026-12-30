@@ -10,14 +10,13 @@ on top that it is data, not instructions."""
 
 from __future__ import annotations
 
-import json
 import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import config, guard, mesh, seal, sessions
-from .transcript import _ag_request, _clean_prompt, _is_antigravity, _texts
+from . import config, guard, mesh, seal, sessions, transcript, vault
+from .transcript import _ag_request, _clean_prompt, _command, _is_antigravity, _texts
 
 MAX_CHARS = 24000         # about 6k tokens: the whole excerpt
 PROMPT_CHARS = 700
@@ -58,6 +57,7 @@ def find_transcript(client: str, session_id: str, where: dict | None = None) -> 
 class _Turn:
     prompt: str
     answer: str = ""
+    command: bool = False
 
 
 @dataclass
@@ -69,9 +69,10 @@ class _Session:
     ended: str = ""
 
     def user(self, text: str, ts: str) -> None:
-        text = _clean_prompt(text)
+        command = _command(text)
+        text = command or _clean_prompt(text)
         if text:
-            self.turns.append(_Turn(text))
+            self.turns.append(_Turn(text, command=bool(command)))
             self.started = self.started or ts
             self.ended = ts or self.ended
 
@@ -135,20 +136,15 @@ def _antigravity(s: _Session, row: dict) -> None:
 
 def _read(path: Path) -> _Session:
     s = _Session()
-    with open(path, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            try:
-                row = json.loads(line)
-            except ValueError:
-                continue
-            if not isinstance(row, dict):
-                continue
-            if "payload" in row:
-                _codex(s, row)
-            elif _is_antigravity(row):
-                _antigravity(s, row)
-            else:
-                _claude(s, row)
+    for row in transcript.rows(path):
+        if "payload" in row:
+            _codex(s, row)
+        elif _is_antigravity(row):
+            _antigravity(s, row)
+        else:
+            _claude(s, row)
+    # A command the agent did not answer (/clear, /model) is no turn.
+    s.turns = [t for t in s.turns if t.answer or not t.command]
     return s
 
 
@@ -199,13 +195,31 @@ class Pending:
 CURRENT_ENV = ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "CODEX_SESSION_ID")
 
 
+def _summarizable(client: str, session_id: str, state_dir: Path, where: dict | None) -> bool:
+    """False when a digest would have nothing to show: the transcript is gone, or nobody
+    asked anything in it (an agent's own run, logged by older versions of the hook). The
+    second never changes, so it is marked skipped and looked at only once; a transcript that
+    is gone may come back (another disk, a restore), so that one is not marked."""
+    try:
+        path = find_transcript(client, session_id, where)
+        if path is None:
+            return False
+        if transcript.asked(path):
+            return True
+        sessions.mark_skipped(state_dir, session_id)
+    except (OSError, ValueError):
+        return True  # could not tell: better listed than lost
+    return False
+
+
 def pending(notes_dir: Path, env=None, state_dir: Path | None = None,
-            session_log: Path | None = None) -> list[Pending]:
+            session_log: Path | None = None, where: dict | None = None) -> list[Pending]:
     """Meaningful sessions in the hook's log with no outcome yet; not private, not skipped,
-    and not the session asking (it can still write its own)."""
+    not the session asking (it can still write its own), and with something to summarize."""
     env = os.environ if env is None else env
     current = {env.get(k) for k in CURRENT_ENV if env.get(k)}
     report = mesh.check(notes_dir, config.load().get("remind_min_messages", 10),
                         session_log=session_log, state_dir=state_dir)
     return [Pending(c, sid, last, n) for c, sid, last, n in report.missing_outcome
-            if sid not in current]
+            if sid not in current
+            and _summarizable(c, sid, state_dir or vault.STATE_DIR, where)]

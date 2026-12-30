@@ -44,6 +44,9 @@ class DoctorCase(VaultCase):
                       mock.patch.dict(os.environ, {"LORE_HOME": str(self.notes)})):
             patch.start()
             self.addCleanup(patch.stop)
+        self.transcripts.update(claude=[self.home / ".claude" / "projects"],
+                                codex=[self.home / ".codex" / "sessions"],
+                                antigravity=list(seal.AG_ROOTS))
         vault.seed(self.notes)
         install.install(self.notes)
 

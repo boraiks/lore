@@ -26,9 +26,18 @@ def claude_transcript(path, prompts, answers, title=None, extra=(), tools=0):
     return path
 
 
-def codex_transcript(path, prompts, answers):
+def claude_usage(tokens, ts="2026-10-17T09:00:00.000Z", **kw):
+    """An assistant row whose request sent `tokens` tokens, split the way the API reports it."""
+    usage = {"input_tokens": 3, "cache_creation_input_tokens": 1000,
+             "cache_read_input_tokens": tokens - 1003, "output_tokens": 50}
+    return dict({"type": "assistant", "sessionId": "abc", "timestamp": ts, "isSidechain": False,
+                 "message": {"role": "assistant", "usage": usage if tokens else dict.fromkeys(usage, 0),
+                             "content": [{"type": "text", "text": "tamam"}]}}, **kw)
+
+
+def codex_transcript(path, prompts, answers, extra=(), **meta):
     rows = [{"type": "session_meta", "timestamp": "2026-10-17T08:00:00Z",
-             "payload": {"id": "019a-codex", "cwd": "/x"}},
+             "payload": dict({"id": "019a-codex", "cwd": "/x"}, **meta)},
             {"type": "response_item", "timestamp": "2026-10-17T08:00:00Z",
              "payload": {"type": "message", "role": "developer",
                          "content": [{"type": "input_text", "text": "sistem talimatı"}]}},
@@ -46,6 +55,7 @@ def codex_transcript(path, prompts, answers):
         rows.append({"type": "response_item", "timestamp": ts,
                      "payload": {"type": "message", "role": "assistant",
                                  "content": [{"type": "output_text", "text": a}]}})
+    rows.extend(extra)
     path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
                     encoding="utf-8")
     return path

@@ -12,6 +12,10 @@ CONFIG_PATH = vault.VAULT / ".lore" / "config.json"
 DEFAULTS = {
     # user prompts + agent messages + tool calls; below this a session counts as small talk
     "remind_min_messages": 10,
+    # tell the agent once when the context passes this many tokens (0: never) ...
+    "context_remind_tokens": 150_000,
+    # ... and again at each further step of this size
+    "context_repeat_tokens": 100_000,
     # sessions whose working folder is inside one of these are never recorded
     "private_dirs": [],
     # hooks act only inside the lore repository, the vault and these folders
@@ -32,9 +36,11 @@ def load(path: Path | None = None) -> dict:
         return cfg
     if not isinstance(data, dict):
         return cfg
-    n = data.get("remind_min_messages")
-    if isinstance(n, int) and not isinstance(n, bool) and n >= 1:
-        cfg["remind_min_messages"] = n
+    for key, least in (("remind_min_messages", 1), ("context_remind_tokens", 0),
+                       ("context_repeat_tokens", 1)):
+        n = data.get(key)
+        if isinstance(n, int) and not isinstance(n, bool) and n >= least:
+            cfg[key] = n
     for key in ("private_dirs", "allowed_roots"):
         if isinstance(data.get(key), list):
             cfg[key] = _str_list(data[key])

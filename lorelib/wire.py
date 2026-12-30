@@ -24,8 +24,9 @@ TARGETS = {"claude": Path(".claude") / "settings.json", "codex": Path(".codex") 
            "antigravity": Path(".gemini") / "config" / "hooks.json"}
 # event -> timeout in seconds; Codex caps SessionEnd at 3. Antigravity has no SessionEnd.
 # SessionStart is the bridge: in an allowed project folder it tells the agent about lore.
-EVENTS = {"claude": {"Stop": 10, "SessionEnd": 10, "SessionStart": 5},
-          "codex": {"Stop": 10, "SessionEnd": 3, "SessionStart": 5},
+# UserPromptSubmit hands over the context reminder a Stop left behind.
+EVENTS = {"claude": {"Stop": 10, "SessionEnd": 10, "SessionStart": 5, "UserPromptSubmit": 5},
+          "codex": {"Stop": 10, "SessionEnd": 3, "SessionStart": 5, "UserPromptSubmit": 5},
           "antigravity": {"Stop": 10}}
 # Antigravity's file holds named hook sets; lore owns exactly this one.
 AG_SET = "lore"

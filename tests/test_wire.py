@@ -57,6 +57,23 @@ class WireTest(VaultCase):
         wire.apply(self.plan())
         self.assertTrue(all(not c.changed for c in self.plan()))
 
+    def test_older_install_without_the_prompt_event_is_a_waiting_change(self):
+        """What `update` reports: installed, but the file lacks an event lore added later."""
+        wire.apply(self.plan())
+        for path in (self.claude, self.codex):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            other = {"hooks": [{"type": "command", "command": "echo baska"}]}
+            data["hooks"]["UserPromptSubmit"] = [other]
+            path.write_text(json.dumps(data), encoding="utf-8")
+        waiting = [c for c in self.plan() if c.installed and c.changed]
+        self.assertEqual({c.client for c in waiting}, {"claude", "codex"})
+        wire.apply(waiting)
+        for path in (self.claude, self.codex):
+            groups = json.loads(path.read_text(encoding="utf-8"))["hooks"]["UserPromptSubmit"]
+            self.assertEqual(groups[0], other)
+            self.assertEqual(len(self.lore_commands(path, "UserPromptSubmit")), 1)
+        self.assertFalse(any(c.changed for c in self.plan()))
+
     def test_stale_path_is_replaced(self):
         wire.apply(wire.plan(self.home, python=PY, lore=Path("D:/eski/lore.py")))
         wire.apply(self.plan())

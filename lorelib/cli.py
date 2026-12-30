@@ -9,8 +9,9 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import (command, config, digest, doctor, frontmatter, guard, guides, hook, inbox, install,
-               jot, knowledge, mesh, organize, recall, seal, sessions, skills, usage, vault, wire)
+# doctor and usage are imported where they run: the hook starts this file on every message.
+from . import (command, config, digest, frontmatter, guard, guides, hook, inbox, install, jot,
+               knowledge, mesh, organize, recall, seal, sessions, skills, transcript, vault, wire)
 
 
 def _display(path: Path, notes_dir: Path) -> str:
@@ -136,8 +137,8 @@ def _parser() -> argparse.ArgumentParser:
                     help="use the folder even though another Obsidian vault is inside or above it")
 
     us = sub.add_parser("usage", help="where the AI tokens go: counts from local transcripts")
-    us.add_argument("--days", type=int, default=usage.DEFAULT_DAYS,
-                    help=f"last N days (default {usage.DEFAULT_DAYS}); 0 = everything")
+    us.add_argument("--days", type=int, default=30,
+                    help="last N days (default 30); 0 = everything")
     us.add_argument("--json", action="store_true")
 
     sc = sub.add_parser("scope", help="folders where the hooks act (allowed_roots)")
@@ -345,6 +346,11 @@ def _digest(args, notes_dir: Path) -> int:
         print(f"ERROR: no transcript found for {args.client} session {args.session}. If it is "
               f"gone, run: {command.lore()} pending --skip {args.session}")
         return 5
+    if not transcript.asked(path):
+        sessions.mark_skipped(vault.STATE_DIR, args.session)
+        print(f"SKIPPED: nobody asked anything in {args.client} session {args.session} (an "
+              "agent's own run), so there is nothing to record. You are done.")
+        return 0
     print(guides.summary_steps(args.client, args.session, vault.note_language(notes_dir)))
     print()
     print(digest.build(path))
@@ -555,6 +561,7 @@ def _update(args) -> int:
 
 
 def _usage(args) -> int:
+    from . import usage
     if args.days < 0:
         print("ERROR: --days takes 0 (everything) or a number of days")
         return 5
@@ -566,10 +573,7 @@ def _usage(args) -> int:
 def main(argv=None, notes_dir: Path | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.cmd == "hook":
-        stdin = sys.stdin
-        if hasattr(stdin, "buffer"):  # clients send UTF-8 whatever the console code page is
-            stdin = io.TextIOWrapper(stdin.buffer, encoding="utf-8", errors="replace")
-        return hook.run(args.client, stdin, event=args.event)
+        return hook.main(args.client, args.event)
     if args.cmd == "scope":
         return _scope(args)
     if args.cmd == "home":
@@ -629,6 +633,7 @@ def main(argv=None, notes_dir: Path | None = None) -> int:
         return 1 if report.failed else 0
 
     if args.cmd == "doctor":
+        from . import doctor
         findings = doctor.run(notes_dir)
         print(doctor.as_json(findings) if args.json else doctor.format_report(findings))
         return 1 if doctor.failed(findings) else 0

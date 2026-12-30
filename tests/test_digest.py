@@ -54,6 +54,17 @@ class DigestTest(VaultCase):
         self.assertNotIn("sk-ant-api03-AAAA", text)
         self.assertNotIn("lore-reminder", text)
 
+    def test_slash_command_is_a_turn_when_the_agent_answered_it(self):
+        def command(name, args):
+            return (f"<command-message>{name}</command-message>\n<command-name>/{name}"
+                    f"</command-name>\n<command-args>{args}</command-args>")
+        path = claude_transcript(self.root / "c.jsonl", [command("rapor", "ekim"),
+                                                         command("clear", "")], ["Rapor hazır.", ""])
+        text = digest.build(path)
+        self.assertIn("1 turns", text)
+        self.assertIn("User: /rapor ekim\nAgent: Rapor hazır.", text)
+        self.assertNotIn("/clear", text)
+
     def test_long_sessions_keep_the_start_and_the_end(self):
         prompts = [f"istek {i} " + "x" * 400 for i in range(120)]
         answers = [f"cevap {i} " + "y" * 400 for i in range(120)]
@@ -89,6 +100,53 @@ class PendingTest(VaultCase):
                   machine="M")
         sessions.mark_private(vault.STATE_DIR, "dddd4444")
         sessions.mark_skipped(vault.STATE_DIR, "eeee5555")
+        claude_transcript(self.transcript_path("claude", "aaaa1111"), ["soru"], ["cevap"])
+
+    def agent_run(self, sid="ag-sub-1"):
+        """A subagent's conversation as older hooks logged it: no USER_INPUT in it."""
+        row = {"type": "PLANNER_RESPONSE", "source": "MODEL", "step_index": 1, "content": "özet"}
+        path = antigravity_transcript(self.transcript_path("antigravity", sid), [], [],
+                                      extra=[dict(row, type="SYSTEM_MESSAGE"), row])
+        sessionlog.record("antigravity", sid, 40, "Stop")
+        return path
+
+    def ids(self):
+        return [p.session for p in digest.pending(self.notes, env={})]
+
+    def test_sessions_nobody_typed_into_are_left_out_and_looked_at_once(self):
+        self.agent_run()
+        self.assertEqual(self.ids(), ["aaaa1111"])
+        self.assertTrue(sessions.is_skipped("ag-sub-1", vault.STATE_DIR))
+        with mock.patch.object(digest.transcript, "asked", return_value=True) as asked:
+            self.ids()
+        self.assertEqual(asked.call_count, 1)               # aaaa1111 only
+
+    def test_session_whose_transcript_is_gone_is_left_out_until_it_is_back(self):
+        path = self.transcript_path("claude", "aaaa1111")
+        text = path.read_bytes()
+        path.unlink()
+        self.assertEqual(self.ids(), [])
+        path.write_bytes(text)
+        self.assertEqual(self.ids(), ["aaaa1111"])
+
+    def test_unreadable_transcript_stays_listed(self):
+        with mock.patch.object(digest.transcript, "asked", side_effect=PermissionError):
+            self.assertEqual(self.ids(), ["aaaa1111"])
+
+    def test_digest_of_an_agents_own_run_gives_no_task(self):
+        self.agent_run()
+        code, out = self.run_cli("digest", "--client", "antigravity", "--session", "ag-sub-1")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(out.splitlines()), 1, out)
+        self.assertIn("SKIPPED", out)
+        self.assertNotIn("TASK", out)
+        self.assertTrue(sessions.is_skipped("ag-sub-1", vault.STATE_DIR))
+
+    def test_digest_of_a_real_session_gives_the_task(self):
+        code, out = self.run_cli("digest", "--client", "claude", "--session", "aaaa1111")
+        self.assertEqual(code, 0)
+        self.assertIn("TASK", out)
+        self.assertFalse(sessions.is_skipped("aaaa1111", vault.STATE_DIR))
 
     def test_only_meaningful_unrecorded_sessions(self):
         ids = [p.session for p in digest.pending(self.notes, env={})]

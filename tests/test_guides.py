@@ -103,7 +103,9 @@ class CommandsCarryTheStepsTest(VaultCase):
 
     def test_pending_line_points_to_digest(self):
         from lorelib import sessionlog
+        from tests.fixtures import claude_transcript
         sessionlog.record("claude", "aaaa1111", 40, "Stop")
+        claude_transcript(self.transcript_path("claude", "aaaa1111"), ["soru"], ["cevap"])
         code, out = self.run_cli("me")
         self.assertIn("PENDING: 1 session", out)
         self.assertIn("digest --client <client> --session <id>", out)

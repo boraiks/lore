@@ -41,4 +41,4 @@ After meaningful work (not a simple question or small talk), before your final a
 - "Organize the memory": `python {{LORE}}/lore.py organize` and follow its steps. "Undo": `python {{LORE}}/lore.py undo`.
 - "Is lore working?", or a lore command or hook fails: `lore.py doctor`; run a fix that changes files only after a yes.
 - "Where do my tokens go?": `lore.py usage` (30 days; `--days N`, 0 = everything); relay the numbers.
-- "Update lore": `python {{LORE}}/lore.py update`; apply hook changes (`lore.py wire --apply`) only after a clear yes.
+- "Update lore": `python {{LORE}}/lore.py update`. It completes the installed hooks too; pass on its `HOOKS:` lines.

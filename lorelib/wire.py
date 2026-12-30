@@ -1,7 +1,8 @@
 """Installs the session-end hooks into the user's client configs.
 
 Machine-specific paths (python, lore.py) are generated here and written only to the
-user's own config files, never to the repository. Default is a dry run.
+user's own config files, never to the repository. `wire` is a dry run by default; `home`
+and `update` write what `auto` allows, since asking for them is asking for working hooks.
 """
 
 from __future__ import annotations
@@ -41,9 +42,21 @@ class Change:
     exists: bool = False
     installed: bool = False  # a lore hook is already in the file (possibly outdated)
     error: str = ""
+    action: str = ""  # set by auto: install, update, absent, other copy, error
     text: str = ""
     lines: list[str] = field(default_factory=list)
     hints: list[str] = field(default_factory=list)  # suggestions only; never applied
+
+
+def _home() -> Path:
+    return Path.home()
+
+
+def same(a, b) -> bool:
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
 
 
 def command(python: Path, lore: Path, client: str) -> str:
@@ -91,7 +104,7 @@ def _merge(data: dict, client: str, cmd: str) -> list[str]:
 
 def plan(home: Path | None = None, python: Path | None = None, lore: Path | None = None,
          only: str | None = None) -> list[Change]:
-    home = home or Path.home()
+    home = home or _home()
     python = python or Path(sys.executable)
     lore = lore or vault.REPO / "lore.py"
     changes = []
@@ -118,6 +131,66 @@ def plan(home: Path | None = None, python: Path | None = None, lore: Path | None
         change.changed = new != data
         change.text = json.dumps(new, indent=2, ensure_ascii=False) + "\n"
     return changes
+
+
+def present(change: Change) -> bool:
+    """Whether this client is used on this computer."""
+    if change.exists:
+        return True
+    if change.client == "antigravity":  # ~/.gemini alone may be another Google tool's
+        from . import digest
+        return any(Path(r).is_dir() for r in digest.roots()["antigravity"])
+    return change.path.parent.is_dir()
+
+
+def commands_in(path: Path) -> list[tuple[str, str]]:
+    """Distinct (interpreter, lore.py) pairs of the lore hooks in a client's settings."""
+    found = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            cmd = node.get("command")
+            if isinstance(cmd, str) and _OURS.search(cmd):
+                parts = [quoted or plain for quoted, plain in re.findall(r'"([^"]*)"|(\S+)', cmd)]
+                at = next((i for i, p in enumerate(parts) if p.endswith("lore.py")), 0)
+                if at and (parts[at - 1], parts[at]) not in found:
+                    found.append((parts[at - 1], parts[at]))
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(json.loads(path.read_text(encoding="utf-8-sig")))
+    return found
+
+
+def auto(first: bool = False) -> list[Change]:
+    """What setup (`first`) and update do about each client on this computer. Only `install`
+    and `update` are written. A client without lore hooks gets them at the first setup only:
+    later their absence may be the user's choice. A hook that runs another copy of lore stays
+    with that copy, and one whose interpreter works keeps it (Codex would ask again)."""
+    out = []
+    for change in plan():
+        if not present(change):
+            continue
+        if change.error:
+            change.action = "error"
+        elif not change.installed:
+            change.action = "install" if first else "absent"
+        else:
+            pairs = commands_in(change.path)
+            if any(Path(lore).is_file() and not same(lore, vault.REPO / MARKER)
+                   for _, lore in pairs):
+                change.action = "other copy"
+            else:
+                works = next((Path(p) for p, _ in pairs if ("/" in p or "\\" in p)
+                              and Path(p).is_file()), None)
+                if works:
+                    change = plan(python=works, only=change.client)[0]
+                change.action = "update" if change.changed else ""
+        out.append(change)
+    return out
 
 
 def apply(changes) -> list[Path]:

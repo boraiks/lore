@@ -53,13 +53,6 @@ def _count(n: int, noun: str) -> str:
     return f"{n} {noun}" + ("" if n == 1 else "s")
 
 
-def _same(a, b) -> bool:
-    try:
-        return os.path.samefile(a, b)
-    except OSError:
-        return False
-
-
 def _has_folder(program: str) -> bool:
     return "/" in program or "\\" in program
 
@@ -129,7 +122,7 @@ def check_rules(notes_dir: Path) -> list[Finding]:
         return [Finding("rules", FAIL, f"AGENTS.md runs {lore_py}, which does not exist", refresh)]
     if _has_folder(program) and not Path(program.strip('"')).is_file():
         return [Finding("rules", FAIL, f"AGENTS.md runs {program}, which does not exist", refresh)]
-    if lore_py and not _same(Path(lore_py).parent, vault.REPO):
+    if lore_py and not wire.same(Path(lore_py).parent, vault.REPO):
         return [Finding("rules", WARN, f"AGENTS.md uses another copy of lore: {lore_py}",
                         f"run doctor from that copy; to switch to this one, {refresh}")]
     # Compared with the interpreter the file names: another one that works is not outdated.
@@ -190,36 +183,6 @@ def check_vault(notes_dir: Path) -> list[Finding]:
 
 # --- hooks ------------------------------------------------------------------------------------
 
-def _on_this_computer(change: wire.Change) -> bool:
-    if change.exists:
-        return True
-    if change.client == "antigravity":  # ~/.gemini alone may be another Google tool's
-        return any(Path(r).is_dir() for r in digest.roots()["antigravity"])
-    return change.path.parent.is_dir()
-
-
-def _hook_commands(path: Path) -> list[tuple[str, str]]:
-    """Distinct (interpreter, lore.py) pairs of the lore hooks in a client's settings."""
-    found = []
-
-    def walk(node):
-        if isinstance(node, dict):
-            cmd = node.get("command")
-            if isinstance(cmd, str) and wire._OURS.search(cmd):
-                parts = [quoted or plain for quoted, plain in re.findall(r'"([^"]*)"|(\S+)', cmd)]
-                at = next((i for i, p in enumerate(parts) if p.endswith("lore.py")), 0)
-                if at and (parts[at - 1], parts[at]) not in found:
-                    found.append((parts[at - 1], parts[at]))
-            for value in node.values():
-                walk(value)
-        elif isinstance(node, list):
-            for value in node:
-                walk(value)
-
-    walk(json.loads(path.read_text(encoding="utf-8-sig")))
-    return found
-
-
 def _broken_hook(program: str, lore_py: str) -> str:
     """The part of an installed hook command that cannot run, or ""."""
     if not Path(lore_py).is_file():
@@ -235,28 +198,29 @@ def _broken_hook(program: str, lore_py: str) -> str:
 def _check_hook(change: wire.Change) -> tuple[str, str, str] | None:
     """(level, problem, fix), without the client so that equal problems share one line."""
     rewire = _run_with("wire") + ", then again with --apply after the user's yes"
+    refresh = _run_with("update --no-pull")
     if change.error:
         return FAIL, f"{change.path} cannot be read ({change.error})", "repair that file by hand"
     if not change.installed:
         return WARN, "not installed", rewire
-    commands = _hook_commands(change.path)
+    commands = wire.commands_in(change.path)
     for program, lore_py in commands:
         gone = _broken_hook(program, lore_py)
         if gone:
-            return FAIL, f"the hook runs {gone}, which does not work here", rewire
-        if not _same(Path(lore_py).parent, vault.REPO):
+            return FAIL, f"the hook runs {gone}, which does not work here", refresh
+        if not wire.same(Path(lore_py).parent, vault.REPO):
             return (WARN, f"the hook uses another copy of lore: {lore_py}",
                     f"run doctor from that copy; to switch to this one, {rewire}")
     if len(commands) == 1:  # another interpreter that works is not outdated
         program, lore_py = commands[0]
         change = wire.plan(python=Path(program), lore=Path(lore_py), only=change.client)[0]
-    return (WARN, "outdated", rewire) if change.changed else None
+    return (WARN, "outdated", refresh) if change.changed else None
 
 
 def check_hooks(notes_dir: Path) -> list[Finding]:
     problems: dict = {}
     for change in wire.plan():
-        problem = _check_hook(change) if _on_this_computer(change) else None
+        problem = _check_hook(change) if wire.present(change) else None
         if problem:
             problems.setdefault(problem, []).append(change.client)
     return [Finding("hooks", level, f"{', '.join(who)}: {text}", fix)

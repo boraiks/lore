@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -108,6 +109,23 @@ def install(vault_dir: Path, lore: Path | None = None, dry_run: bool = False,
     if not dry_run:
         _write(vault_dir / MANIFEST, (json.dumps({"files": files}, indent=2) + "\n").encode("utf-8"))
     return changes
+
+
+def head(repo: Path | None = None) -> str:
+    """The commit the code is at; empty when git cannot tell."""
+    try:
+        done = subprocess.run(["git", "-C", str(repo or vault.REPO), "rev-parse", "HEAD"],
+                              capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+def rerun() -> int:
+    """Finish an update with the code just pulled: this process still runs the old one."""
+    sys.stdout.flush()
+    return subprocess.run([sys.executable, str(vault.REPO / "lore.py"), "update",
+                           "--no-pull"]).returncode
 
 
 def pull(repo: Path | None = None) -> tuple[bool, str]:

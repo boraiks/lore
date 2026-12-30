@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from lorelib import config, digest, logbook, seal, sessionlog, vault
+from lorelib import config, digest, logbook, seal, sessionlog, vault, wire
 
 NOW = datetime(2026, 10, 17, 10, 30)
 
@@ -33,6 +33,10 @@ class VaultCase(unittest.TestCase):
         roots = mock.patch.object(digest, "roots", return_value=self.transcripts)
         roots.start()
         self.addCleanup(roots.stop)
+        # Setup and update write the clients' hook settings: never the real ones.
+        client_home = mock.patch.object(wire, "_home", return_value=root / "client-home")
+        client_home.start()
+        self.addCleanup(client_home.stop)
         # Whether Obsidian runs on this machine must not change a test's result.
         running = mock.patch.object(vault, "obsidian_running", return_value=False)
         self.obsidian_running = running.start()

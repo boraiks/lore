@@ -36,7 +36,7 @@ You switch between AI clients; your memory should not care. lore keeps one vault
 
 ```text
 Read https://github.com/boraiks/lore/blob/main/INSTALL.md and set up lore with this folder as my vault.
-Keep every note that is already here. Show me each hook change before applying it.
+Keep every note that is already here, and install the session hooks too.
 At the end, save a test note and read it back so we can check it together.
 ```
 
@@ -46,9 +46,9 @@ The agent does the rest:
 |---|---|
 | Check | Python and git are there. |
 | Code | lore is cloned into its own folder in your home folder (`~/lore`), apart from your notes. |
-| Vault | Your folder gets lore's rules, skills and Obsidian starter settings. Nothing already there is touched. |
+| Vault and hooks | Your folder gets lore's rules, skills and Obsidian starter settings; nothing already there is touched. The session hooks go into the settings of the clients you use, after a backup. If your client's safety check blocks that, the agent gives you the one command to run yourself. Rather no hooks? Say so in the message. |
 | Intro | A few short questions (you can skip any): what you use the memory for, what you work on, how you like answers. Only the areas you choose are created; your answers go to `me.md`. If setup misses it, the next session asks. |
-| Hooks | You see every change to your clients' settings first; nothing is applied without your yes. If your client's safety check blocks the command (Claude Code may, even for the dry run), the agent gives you the one command to run yourself. In Codex, approve the hooks with `/hooks`. |
+| Last steps | You choose whether lore also works in your project folders. In Codex, approve the hooks once with `/hooks`: Codex asks for this itself, and no tool can do it for you. |
 | Test | The tests run, and a test note is saved and read back. |
 
 Prefer to do it by hand? See [Manual setup](#manual-setup).
@@ -136,11 +136,9 @@ Long session and no outcome yet? The hook reminds the agent once, right before i
 <img src="docs/project-folders.svg" alt="In the vault lore is always active. In a project folder you allowed with scope add, Claude Code and Codex sessions get a short brief at their start. Anywhere else lore leaves no trace. Notes and records always land in the vault." width="860">
 </div>
 
-By default lore is active only in sessions opened in the vault. To use it from a project folder too, allow that folder (subfolders included) and install the hooks once:
+By default lore is active only in sessions opened in the vault. To use it from a project folder too, allow that folder (subfolders included):
 
     python lore.py scope add ~/projects
-    python lore.py wire            # shows the change: a SessionStart hook for Claude Code and Codex
-    python lore.py wire --apply
 
 From then on, a Claude Code or Codex session opened anywhere under that folder starts with a short brief (about 250 tokens): where the memory is, to read `me.md`, to search the project's notes, and to record the outcome at the end. The reminder and the automatic summary work there as in the vault, and the session note is tagged with the folder's name. Folders you did not allow stay untouched: no brief, no log line. `lore.py scope list` shows the allowed folders, `scope remove` takes one back. Antigravity has no session-start hook, so there the vault is still the place to open.
 
@@ -193,7 +191,7 @@ Open your vault in your AI client and say **"update lore"**. The agent runs:
 which does three things:
 1. **Pulls the new code** with `git pull --ff-only`. If that fails (for example because lore's own files were edited), it stops and changes nothing.
 2. **Refreshes the vault's rules and skills** (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/skills/`, `.agents/skills/`). lore remembers what it last wrote to each of these files. A file you never touched takes the new version; a file you edited is kept as it is, and the new version waits next to it as `<file>.new`.
-3. **Checks the hooks** and tells you if they need a change. Applying it is a separate step that you approve (`lore.py wire`, then `--apply`).
+3. **Completes the hooks** you already have, for example when a new version adds one, and backs the settings file up first. Where you have no lore hooks it changes nothing and only says so.
 
 > [!TIP]
 > Your notes are safe across updates. They are not in the code folder, so `git pull` has nothing of yours to change. Only lore's own files are refreshed, never notes, area notes or Obsidian settings. Note format changes never rewrite notes on their own: if a future version ever needs to change existing notes, that will be a separate command that shows a dry run first.
@@ -207,7 +205,7 @@ Requires Python 3.9+ and git.
     python lore.py home ../lore-vault      # or the path of your existing vault
     python -m unittest discover -s tests -t .
 
-Then open the vault folder in Obsidian, and install the session hooks. Look first, then apply:
+`home` also installs the session hooks for the clients on this computer. Then open the vault folder in Obsidian. To look at the hooks before they are written, use `home <folder> --no-hooks` and then:
 
     python lore.py wire            # dry run: writes nothing
     python lore.py wire --apply    # writes ~/.claude/settings.json, ~/.codex/hooks.json, ~/.gemini/config/hooks.json; backs up first
@@ -235,14 +233,14 @@ Then open the vault folder in Obsidian, and install the session hooks. Look firs
 | `tag merge <tags> --into <tag> [--keep] [--apply]` | Replace tags across notes (synonyms), or with `--keep` add the broad tag and keep the old ones (sub-topics). Edits only the header's tags and `updated` lines. |
 | `move <notes> --to <area> [--apply]` | Move notes into an area and update the links to them; stops before anything if a file would be overwritten. |
 | `undo` | Revert the latest run: tag merges, moves, knowledge lines or an archive. Applied changes are recorded in `.lore/logs/organize.jsonl`, inside the vault: paths and tags, and for knowledge the lines themselves. |
-| `home [folder] [--this-folder]` | Show or set the vault, and set it up. Stops if another Obsidian vault is inside or above the folder. |
+| `home [folder] [--this-folder] [--no-hooks]` | Show or set the vault, and set it up; the first time also the session hooks. Stops if another Obsidian vault is inside or above the folder. |
 | `area list` / `area add <name> ["<what>"]` / `area decline <name>` | Show the areas (and suggested ones), add one, or stop an area from being suggested. |
 | `me [--add "<line>" \| --body-file - \| --skip]` | Show `me.md` (with the intro questions while it is blank), add one line such as a stated preference, replace its body (both secret-checked), or note that the intro was skipped. |
 | `welcome [--remove]` | Find Obsidian's untouched `Welcome.md`; `--remove` moves it to `.trash` (only after a yes). |
 | `seed` | Create whatever is missing and refresh the vault's rules and skills; never touches notes. |
-| `update [--no-pull]` | Pull the new code, then do what `seed` does and report whether the hooks need a change. |
+| `update [--no-pull]` | Pull the new code, then do what `seed` does and complete the hooks that are already installed. |
 | `scope list\|add\|remove` | Folders where the hooks may act, and where sessions get the lore brief at their start. |
-| `wire [--apply] [--only client]` | Install the hooks; a dry run unless `--apply`. |
+| `wire [--apply] [--only client]` | Show the hooks, or install them with `--apply`. Setup and `update` do this on their own. |
 
 The session id comes from an environment variable in Claude Code, from the reminder in Codex, and from the `conversationId` in Antigravity.
 

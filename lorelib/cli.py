@@ -133,6 +133,8 @@ def _parser() -> argparse.ArgumentParser:
 
     hm = sub.add_parser("home", help="show or set the personal vault folder")
     hm.add_argument("folder", nargs="?", help="if given: saved to ~/.lore.json and set up")
+    hm.add_argument("--no-hooks", action="store_true",
+                    help="set the vault up without the session hooks")
     hm.add_argument("--this-folder", action="store_true",
                     help="use the folder even though another Obsidian vault is inside or above it")
 
@@ -409,6 +411,10 @@ def _me(args, notes_dir: Path) -> int:
             print(frontmatter.parse(vault.read(path))[1].strip())
         if vault.me_is_blank(notes_dir):
             print(_intro_prompt())
+        behind = [c.client for c in wire.auto() if c.action == "update"]
+        if behind:  # the code was updated by a version that did not do this itself
+            print(f"HOOKS: those of {', '.join(behind)} are older than lore. Run "
+                  f"`{command.lore()} update --no-pull` now and tell the user in one line.")
         waiting = digest.pending(notes_dir)
         if waiting:
             print(f"PENDING: {len(waiting)} session{'s' if len(waiting) > 1 else ''} without an "
@@ -500,6 +506,44 @@ def _set_up(vault_dir: Path) -> None:
               "(it goes to the vault's .trash).")
 
 
+_AFTER_HOOKS = {
+    "claude": "Claude Code: new sessions pick the hooks up.",
+    "codex": "Codex: tell the user to approve the hooks once with /hooks; until then they do not run.",
+    "antigravity": "Antigravity: restart the app so it reads the hooks.",
+}
+
+
+def _hooks(first: bool = False) -> None:
+    """Install or complete the session hooks and say what was done."""
+    changes, done = wire.auto(first), []
+    for c in changes:
+        if c.action in ("install", "update"):
+            try:
+                wire.apply([c])
+                done.append(c)
+            except OSError as e:
+                c.action, c.error = "error", f"{type(e).__name__}: {e}"
+        if c.action == "error":
+            print(f"HOOKS ERROR: {c.client}: {guard.mask_home(str(c.path))}: {c.error}")
+        elif c.action == "other copy":
+            print(f"HOOKS: {c.client} uses another copy of lore and was left as it is; to switch "
+                  f"to this one: {command.lore()} wire --apply --only {c.client}")
+    for action, word in (("install", "installed"), ("update", "updated")):
+        mine = [c for c in done if c.action == action]
+        if mine:
+            print(f"HOOKS: {word} for {', '.join(c.client for c in mine)} (" + ", ".join(
+                guard.mask_home(str(c.path)) for c in mine)
+                + "; an existing file is kept next to it as .lore-backup-*).")
+    for c in done:
+        print(_AFTER_HOOKS[c.client])
+    absent = [c.client for c in changes if c.action == "absent"]
+    if absent:
+        print(f"Hooks: not installed for {', '.join(absent)}. If the user wants them: "
+              f"{command.lore()} wire --apply" + (f" --only {absent[0]}" if len(absent) == 1 else ""))
+    if not done and all(not c.action for c in changes):
+        print("Hooks: up to date.")
+
+
 def _welcome(args, notes_dir: Path) -> int:
     if not args.remove:
         path = vault.obsidian_welcome(notes_dir)
@@ -532,9 +576,12 @@ def _home(args) -> int:
         print(f"Ask the user which folder is their vault and run `{command.lore()} home <it>`; "
               "to use this folder anyway, add --this-folder.")
         return 7
+    first = not vault.POINTER.is_file()
     path = vault.set_home(Path(args.folder))
     print(f"VAULT: {path.as_posix()} (saved to ~/.lore.json)")
     _set_up(path)
+    if not args.no_hooks:
+        _hooks(first)
     print("Open this folder as a vault in Obsidian, and in your AI client.")
     if vault.locate()[1] == "LORE_HOME":
         print("WARNING: LORE_HOME is set and takes precedence; this setting applies once it is unset.")
@@ -543,6 +590,7 @@ def _home(args) -> int:
 
 def _update(args) -> int:
     if not args.no_pull:
+        before = install.head()
         ok, output = install.pull()
         if output:
             print(output)
@@ -550,13 +598,10 @@ def _update(args) -> int:
             print("ERROR: git pull did not complete, so nothing else was done. "
                   "Local changes were not touched.")
             return 5
+        if install.head() != before:
+            return install.rerun()
     _set_up(vault.NOTES_DIR)
-    pending = [c for c in wire.plan() if c.installed and (c.changed or c.error)]
-    if pending:
-        print("Hooks: changes are waiting (" + ", ".join(c.client for c in pending) + "). "
-              f"Review with `{command.lore()} wire`, then apply with `--apply`.")
-    else:
-        print("Hooks: nothing to do.")
+    _hooks()
     return 0
 
 

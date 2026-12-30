@@ -38,6 +38,7 @@ class DoctorCase(VaultCase):
                 dest.write_bytes(path.read_bytes())
         vault.VAULT = vault.NOTES_DIR = self.notes
         for patch in (mock.patch.object(Path, "home", return_value=self.home),
+                      mock.patch.object(wire, "_home", return_value=self.home),
                       mock.patch.object(vault, "REPO", self.repo),
                       mock.patch.object(doctor.shutil, "which", return_value=STORE),
                       mock.patch.object(doctor.sys, "executable", str(self.python)),

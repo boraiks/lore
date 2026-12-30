@@ -19,6 +19,7 @@
 - **Health check:** `doctor` checks Python, vault, rules, hooks, notes, settings and code without writing anything, and names the fix for each problem.
 - **Token report:** `usage` counts tokens and tools from local transcripts and keeps daily totals.
 - **Context reminder:** past 150,000 tokens, and at each further 100,000, the agent is told once to record the outcome and suggest a new session.
+- **Hooks without a separate step:** the first setup installs them for the clients on the computer (`--no-hooks` leaves them out), and `update` completes the ones already installed.
 - **Session count:** runs nobody typed into are not logged, and a resumed or forked Claude Code session counts only its own messages (Windows and macOS).
 
 ## Next

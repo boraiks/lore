@@ -9,8 +9,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import (command, config, digest, frontmatter, guard, guides, hook, inbox, install, jot,
-               knowledge, mesh, organize, recall, seal, sessions, skills, vault, wire)
+from . import (command, config, digest, doctor, frontmatter, guard, guides, hook, inbox, install,
+               jot, knowledge, mesh, organize, recall, seal, sessions, skills, vault, wire)
 
 
 def _display(path: Path, notes_dir: Path) -> str:
@@ -42,6 +42,9 @@ def _parser() -> argparse.ArgumentParser:
     body.add_argument("--body-file", help="UTF-8 file; '-' for stdin")
 
     sub.add_parser("mesh", help="check broken links, orphan notes and session outcomes")
+
+    dr = sub.add_parser("doctor", help="check that lore works; read-only, exit code 1 on FAIL")
+    dr.add_argument("--json", action="store_true")
 
     s = sub.add_parser("seal", help="record the session outcome (3-8 lines, linked)")
     s.add_argument("--client", required=True, choices=seal.CLIENTS)
@@ -575,6 +578,11 @@ def main(argv=None, notes_dir: Path | None = None) -> int:
         report = mesh.check(notes_dir, config.load()["remind_min_messages"])
         print(mesh.format_report(report))
         return 1 if report.failed else 0
+
+    if args.cmd == "doctor":
+        findings = doctor.run(notes_dir)
+        print(doctor.as_json(findings) if args.json else doctor.format_report(findings))
+        return 1 if doctor.failed(findings) else 0
 
     if args.cmd == "seal":
         return _seal(args, notes_dir)
